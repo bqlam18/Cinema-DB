@@ -24,7 +24,7 @@ export function createCinema(): CinemaContextValue {
     }
   }
   let storage: Storage | undefined
-  try { storage = window.localStorage } catch { /* Storage may be disabled. */ }
+  try { storage = window.localStorage } catch { /* Storage is optional. */ }
   const client = new MockCinemaClient(storage, Date.now, navigator.locks)
   return { client, mode: 'mock', today: demoDate, resetDemo: () => client.reset() }
 }

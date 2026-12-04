@@ -24,7 +24,7 @@ test('trang chủ → chọn và đổi ghế → voucher → vé và QR qua t�
   await expect(page.getByRole('button', { name: /^Ghế A3,/ })).toBeDisabled()
   await page.getByRole('button', { name: /^Ghế A4,/ }).click()
   await expect(page.getByRole('button', { name: /^Ghế A4,/ })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: /^Ghế A4,/ }).click()
+  await page.getByRole('button', { name: 'Bỏ chọn ghế A4', exact: true }).click()
   await page.getByRole('button', { name: /^Ghế A2,/ }).click()
   await page.getByRole('button', { name: 'Thêm Bắp rang nhỏ' }).click()
   await expect(page.locator('.booking-summary')).toContainText('120.000 ₫')
@@ -177,10 +177,13 @@ test('sai phim, sai chi nhánh và coupon cho đơn chỉ sản phẩm', async (
 for (const width of [390, 768, 1440]) {
   test(`bố cục ${width}px và menu không tràn ngang`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
-    for (const [path, heading] of [['/', 'Hành trình bình minh'], ['/dat-ve/SC004', 'Chọn ghế'], ['/quan-tri/thong-ke', 'Thống kê khoản thu']]) {
+    for (const [path, heading] of [['/', 'Hành trình bình minh'], ['/dat-ve/SC004', 'Hành trình bình minh'], ['/quan-tri/thong-ke', 'Thống kê khoản thu']]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible()
-      if (path.includes('dat-ve')) await expect(page.getByRole('button', { name: /^Ghế A2,/ })).toBeVisible()
+      if (path.includes('dat-ve')) {
+        await expect(page.getByRole('heading', { name: 'Chọn ghế', level: 2 })).toBeVisible()
+        await expect(page.getByRole('button', { name: /^Ghế A2,/ })).toBeVisible()
+      }
       if (path.includes('thong-ke')) await expect(page.locator('.metric--money')).toContainText('239.000 ₫')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
       if (process.env.CINEL09_CAPTURE === '1' && width === 390) {

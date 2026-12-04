@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, CalendarClock, ChartNoAxesColumnIncreasing, Database, Film, FlaskConical, Gift, LockKeyhole, LogOut, Menu, RotateCcw, Ticket, X } from 'lucide-react'
+import { ArrowLeft, CalendarClock, ChartNoAxesColumnIncreasing, Database, Film, FlaskConical, Gift, LockKeyhole, LogOut, Menu, RotateCcw, Ticket, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -28,18 +28,17 @@ export function PublicLayout() {
   const [menu, setMenu] = useState(false)
   const { mode } = useCinema()
 
-  return <>
+  return <div className="public-shell">
     <a className="skip-link" href="#noi-dung">Đến nội dung</a>
     <header className="site-header">
       <div className="container header-inner">
         <Brand />
         <nav id="site-nav" className={`site-nav ${menu ? 'is-open' : ''}`} aria-label="Điều hướng chính">
           {publicNav.map(({ to, name }) => <NavLink end={to === '/'} key={to} to={to} onClick={() => setMenu(false)}>{name}</NavLink>)}
-          <Link className="mobile-admin" to="/quan-tri/phim" onClick={() => setMenu(false)}>{mode === 'mock' ? 'Quản trị demo' : 'Quản trị'} <ArrowUpRight size={16} /></Link>
+          <Link className="mobile-admin" to="/quan-tri/phim" onClick={() => setMenu(false)}>{mode === 'mock' ? 'Quản trị demo' : 'Quản trị'}</Link>
         </nav>
         <div className="header-actions">
-          <ModeTag />
-          <Link className="button button--secondary button--small admin-shortcut" to="/quan-tri/phim">{mode === 'mock' ? 'Quản trị demo' : 'Quản trị'} <ArrowUpRight size={15} /></Link>
+          <Link className="button button--secondary button--small admin-shortcut" to="/quan-tri/phim">{mode === 'mock' ? 'Quản trị demo' : 'Quản trị'}</Link>
           <button type="button" className="icon-button menu-toggle" aria-controls="site-nav" aria-expanded={menu}
             aria-label={menu ? 'Đóng menu' : 'Mở menu'} onClick={() => setMenu(!menu)}>{menu ? <X size={22} /> : <Menu size={22} />}</button>
         </div>
@@ -50,10 +49,10 @@ export function PublicLayout() {
       <div className="container footer-inner">
         <Brand />
         <span>Hệ cơ sở dữ liệu · L09 Nhóm 8</span>
-        <Link to="/lich-chieu">Xem lịch chiếu <ArrowUpRight size={14} /></Link>
+        <div className="footer-links"><Link to="/lich-chieu">Xem lịch chiếu</Link><ModeTag /></div>
       </div>
     </footer>
-  </>
+  </div>
 }
 
 const adminNav = [

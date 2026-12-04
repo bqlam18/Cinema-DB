@@ -177,7 +177,7 @@ export class MockCinemaClient implements CinemaClient {
 
   private save(state: DemoState) {
     this.memory = structuredClone(state)
-    try { this.storage?.setItem(storageKey, JSON.stringify(state)) } catch { /* The demo still runs in memory. */ }
+    try { this.storage?.setItem(storageKey, JSON.stringify(state)) } catch { /* Keep the in-memory state. */ }
   }
 
   private snapshot() {
@@ -189,7 +189,7 @@ export class MockCinemaClient implements CinemaClient {
         if (parsed && Array.isArray(parsed.movies) && Array.isArray(parsed.showtimes) && Array.isArray(parsed.orders) &&
             Number.isFinite(parsed.wallStart) && parsed.products && Array.isArray(parsed.receipts)) existing = parsed
       }
-    } catch { /* A broken or blocked store can be recreated. */ }
+    } catch { /* Fall back to demo data. */ }
 
     const wall = this.wallNow()
     const state = existing ?? (this.memory && structuredClone(this.memory)) ?? initialState(wall)
@@ -197,7 +197,7 @@ export class MockCinemaClient implements CinemaClient {
     const elapsed = Math.max(0, wall - state.wallStart)
     const now = demoStart + elapsed
     if (elapsed >= hour && !state.orders.some((order) => liveOrder(order, now).trangThai === 'CHO_THANH_TOAN')) {
-      // Restart the sample schedule after a long idle period without reviving expired holds.
+      // Reset the schedule without reviving holds.
       for (const order of state.orders) order.trangThai = liveOrder(order, now).trangThai
       state.wallStart = wall
       return { state, now: demoStart }

@@ -1,10 +1,10 @@
-import { Armchair, ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, CupSoda, Gift, Mail, MapPin, Minus, Package, Plus, Popcorn, RotateCcw, Ticket, X } from 'lucide-react'
+import { CalendarDays, Check, Clock3, CupSoda, Gift, Mail, MapPin, Minus, Package, Plus, Popcorn, RotateCcw, Ticket, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { asCinemaError, useCinema, useResource } from '../../app/cinema'
 import { Empty, Field, Notice, Poster, ResourceView } from '../../components/ui'
-import { ageLabel, cents, decimal, formatDate, formatMoney, formatTime, seatLabels, seatTypeLabels } from '../../data/format'
+import { ageLabel, cents, dateKey, decimal, formatDate, formatMoney, formatTime, seatLabels, seatTypeLabels } from '../../data/format'
 import { CinemaError } from '../../data/types'
 import type { Product, ProductSelection, Seat, Showtime } from '../../data/types'
 import { schedulePath } from '../movies/movies'
@@ -31,9 +31,9 @@ export function ShowtimeIdentity({ show }: { show: Showtime }) {
 }
 
 function SeatGrid({ seats, selected, onChange }: { seats: Seat[]; selected: string[]; onChange: (seat: string) => void }) {
+  if (!seats.length) return <Empty title="Phòng chưa có sơ đồ ghế" />
   const rows = new Map<string, Seat[]>()
   for (const seat of seats) rows.set(seat.hangGhe, [...(rows.get(seat.hangGhe) ?? []), seat])
-  if (!seats.length) return <Empty title="Phòng chưa có sơ đồ ghế" />
   const symbols: Record<Seat['trangThai'], ReactNode> = { TRONG: null, DANG_GIU: <Clock3 size={13} />, DA_BAN: <X size={14} />, BAO_TRI: '·' }
 
   return <div className="seat-map">
@@ -42,17 +42,19 @@ function SeatGrid({ seats, selected, onChange }: { seats: Seat[]; selected: stri
       <div className="seat-rows">
         {[...rows.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([row, entries]) => <div className="seat-row" key={row}>
           <span className="row-label" aria-hidden="true">{row}</span>
-          {entries.sort((a, b) => a.viTriTrongHang - b.viTriTrongHang).map((seat) => {
+          {entries.sort((a, b) => a.viTriTrongHang - b.viTriTrongHang).map((seat, index) => {
             const active = selected.includes(seat.soGhe)
             const price = seat.donGiaVe ? `, ${formatMoney(seat.donGiaVe)}` : ''
-            return <button type="button" key={seat.soGhe}
+            const acrossAisle = entries.length >= 6 && index === Math.ceil(entries.length / 2)
+            return <span className={`seat-slot${acrossAisle ? ' seat-slot--aisle' : ''}`} key={seat.soGhe}><button type="button"
               className={`seat seat--${active ? 'selected' : seat.trangThai.toLowerCase()} seat--${seat.loaiGhe.toLowerCase()}`}
               disabled={seat.trangThai !== 'TRONG' || seat.donGiaVe === null} aria-pressed={active}
               aria-label={`Ghế ${seat.soGhe}, ${seatTypeLabels[seat.loaiGhe]}, ${active ? 'Đang chọn' : seatLabels[seat.trangThai]}${price}`}
               title={`${seat.soGhe} · ${seatTypeLabels[seat.loaiGhe]}${price}`} onClick={() => onChange(seat.soGhe)}>
               {active ? <Check size={15} /> : symbols[seat.trangThai] ?? seat.viTriTrongHang}
-            </button>
+            </button></span>
           })}
+          <span className="row-label" aria-hidden="true">{row}</span>
         </div>)}
       </div>
     </div>
@@ -62,8 +64,24 @@ function SeatGrid({ seats, selected, onChange }: { seats: Seat[]; selected: stri
       <li><span className="seat seat--dang_giu"><Clock3 size={13} /></span> Đang giữ</li>
       <li><span className="seat seat--da_ban"><X size={13} /></span> Đã bán</li>
       <li><span className="seat seat--bao_tri">·</span> Bảo trì</li>
+      {seats.some((seat) => seat.loaiGhe === 'VIP') && <li><span className="seat seat--trong seat--vip" /> VIP</li>}
+      {seats.some((seat) => seat.loaiGhe === 'DOI') && <li><span className="seat seat--trong seat--doi" /> Ghế đôi</li>}
     </ul>
   </div>
+}
+
+function ShowtimeFacts({ show }: { show: Showtime }) {
+  const [day, month, year] = formatDate(show.thoiDiemBatDau).split('/')
+  return <aside className="showtime-facts" aria-label="Thông tin suất chiếu">
+    <dl>
+      <div className="showtime-facts-date"><dt>Ngày chiếu</dt><dd><time dateTime={`${year}-${month}-${day}`}>
+        <strong>{day}</strong><span>Tháng {Number(month)}</span>
+      </time></dd></div>
+      <div><dt>Giờ chiếu</dt><dd>{formatTime(show.thoiDiemBatDau)}</dd></div>
+      <div><dt>Định dạng</dt><dd>{show.dinhDang}</dd></div>
+      <div><dt>Phòng</dt><dd>{show.tenPhong}</dd></div>
+    </dl>
+  </aside>
 }
 
 const productIcons = { BAP_RANG: Popcorn, NUOC_UONG: CupSoda, COMBO: Package, MERCHANDISE: Gift }
@@ -157,11 +175,11 @@ function OrderBuilder({ branch, branchName, show }: { branch: string; branchName
     }
   }
 
-  const action = <>{busy ? 'Đang tạo đơn…' : 'Tiếp tục'} <ArrowRight size={18} /></>
-  return <div className="booking-layout">
+  const action = busy ? 'Đang tạo đơn…' : 'Tiếp tục'
+  return <div className={`booking-layout${show ? ' booking-layout--theater' : ''}`}>
     <form className="booking-main" id={formId} onSubmit={submit}>
-      {show && <section className="panel booking-panel">
-        <div className="panel-heading"><div><h2>Sơ đồ ghế</h2><p className="muted">{show.tenPhong} · {show.tenChiNhanh}</p></div>
+      {show && <section className="panel booking-panel theater-panel">
+        <div className="panel-heading"><h2>Chọn ghế</h2>
           <button type="button" className="icon-button" title="Tải lại ghế" aria-label="Tải lại ghế" onClick={seatMap.retry}><RotateCcw size={18} /></button></div>
         <ResourceView resource={seatMap}>
           {(map) => map && <SeatGrid seats={map.seats} selected={currentSeats.map((seat) => seat.soGhe)} onChange={toggleSeat} />}
@@ -181,23 +199,56 @@ function OrderBuilder({ branch, branchName, show }: { branch: string; branchName
       </section>
       {error && <Notice error={error} />}
     </form>
-    <aside className="panel booking-summary">
-      <h2>Tóm tắt đơn</h2>
-      {show ? <ShowtimeIdentity show={show} /> : <p className="muted"><MapPin size={16} /> {branchName}</p>}
-      {show && <div className="selected-seats"><span className="muted">Ghế đã chọn</span>
-        {currentSeats.length ? <div className="seat-chips">{currentSeats.map((item) => <span key={item.soGhe}>{item.soGhe}</span>)}</div>
-          : <span className="muted">Chưa chọn ghế</span>}
-      </div>}
-      <dl className="price-list">
-        {show && <div><dt>Vé phim ({currentSeats.length})</dt><dd>{formatMoney(decimal(ticketTotal))}</dd></div>}
-        <div><dt>Sản phẩm</dt><dd>{formatMoney(decimal(productsTotal))}</dd></div>
-      </dl>
-      <div className="total-line"><span>Tạm tính</span><strong>{formatMoney(total)}</strong></div>
-      <button type="submit" form={formId} className="button button--primary button--wide" disabled={!canSubmit}>{action}</button>
+    <aside className={show ? 'ticket-rail' : 'product-rail'}>
+      {show && <div className="booking-poster"><Poster src={show.posterUrl} alt={`Poster ${show.tenPhim}`} priority /></div>}
+      <div className="panel booking-summary">
+        <h2>{show ? 'Ghế đã chọn' : 'Tóm tắt đơn'}</h2>
+        {!show && <p className="muted"><MapPin size={16} /> {branchName}</p>}
+        {show && currentSeats.length === 0 && <p className="muted">Chưa chọn ghế</p>}
+        {currentSeats.length > 0 && <ul className="chosen-seats">
+          {currentSeats.map((seat) => <li key={seat.soGhe}>
+            <strong>{seat.soGhe}</strong><span>{formatMoney(seat.donGiaVe ?? '0')}</span>
+            <button type="button" className="icon-button" aria-label={`Bỏ chọn ghế ${seat.soGhe}`} onClick={() => toggleSeat(seat.soGhe)}><X size={15} /></button>
+          </li>)}
+        </ul>}
+        <dl className="price-list">
+          {show && <div><dt>Vé phim ({currentSeats.length})</dt><dd>{formatMoney(decimal(ticketTotal))}</dd></div>}
+          <div><dt>Sản phẩm</dt><dd>{formatMoney(decimal(productsTotal))}</dd></div>
+        </dl>
+        <div className="total-line"><span>Tạm tính</span><strong>{formatMoney(total)}</strong></div>
+        <button type="submit" form={formId} className="button button--primary button--wide" disabled={!canSubmit}>{action}</button>
+      </div>
     </aside>
+    {show && <ShowtimeFacts show={show} />}
     <div className="booking-dock">
       <div><small>Tạm tính</small><strong>{formatMoney(total)}</strong></div>
       <button form={formId} type="submit" className="button button--primary" disabled={!canSubmit}>{action}</button>
+    </div>
+  </div>
+}
+
+function ShowtimeBooking({ show }: { show: Showtime }) {
+  const { client } = useCinema()
+  const movie = useResource(`booking-movie:${show.maPhim}`, () => client.getMovie(show.maPhim))
+  const backdrop = movie.status === 'ready' ? movie.data.backdropUrl : undefined
+  const cover = backdrop ?? show.posterUrl
+
+  return <div className="booking-page seat-booking-page">
+    <header className="booking-hero">
+      {cover && <img className={`booking-backdrop${backdrop ? '' : ' booking-backdrop--poster'}`} src={cover} alt="" />}
+      <div className="container booking-hero-copy">
+        <Link className="back-link" to={schedulePath(show.maPhim, dateKey(show.thoiDiemBatDau), show.maChiNhanh)}>Đổi suất chiếu</Link>
+        <h1>{show.tenPhim}</h1>
+        <div className="movie-meta"><span className="age-tag">{ageLabel(show.tuoiToiThieu)}</span>
+          <span><MapPin size={16} /> {show.tenChiNhanh}</span>
+          <span><Clock3 size={16} /> {formatTime(show.thoiDiemBatDau)} · {formatDate(show.thoiDiemBatDau)}</span>
+        </div>
+      </div>
+    </header>
+    <div className="container seat-booking-content">
+      <BookingSteps current={1} />
+      {show.dangBan ? <OrderBuilder key={show.maSuat} show={show} branch={show.maChiNhanh} branchName={show.tenChiNhanh} />
+        : <Empty title="Suất này đã ngừng bán"><Link className="text-link" to={schedulePath(show.maPhim)}>Chọn suất khác</Link></Empty>}
     </div>
   </div>
 }
@@ -207,19 +258,11 @@ export function SeatBookingPage() {
   const { client } = useCinema()
   const resource = useResource(`show:${maSuat}`, () => client.getShowtimes({ maSuat }))
 
-  return <div className="container page-space booking-page">
-    <ResourceView resource={resource}>{({ items }) => {
-      const show = items[0]
-      if (!show) return <Empty title="Không tìm thấy suất chiếu"><Link className="text-link" to="/lich-chieu">Xem lịch chiếu</Link></Empty>
-      return <>
-        <Link className="back-link" to={schedulePath(show.maPhim, undefined, show.maChiNhanh)}><ArrowLeft size={16} /> Đổi suất chiếu</Link>
-        <BookingSteps current={1} />
-        <header className="page-heading"><span className="heading-icon"><Armchair size={25} /></span><h1>Chọn ghế</h1></header>
-        {show.dangBan ? <OrderBuilder key={maSuat} show={show} branch={show.maChiNhanh} branchName={show.tenChiNhanh} />
-          : <Empty title="Suất này đã ngừng bán"><Link className="text-link" to={schedulePath(show.maPhim)}>Chọn suất khác</Link></Empty>}
-      </>
-    }}</ResourceView>
-  </div>
+  return <ResourceView resource={resource} kind="hero">{({ items }) => (
+    items[0] ? <ShowtimeBooking show={items[0]} /> : <div className="container page-space">
+      <Empty title="Không tìm thấy suất chiếu"><Link className="text-link" to="/lich-chieu">Xem lịch chiếu</Link></Empty>
+    </div>
+  )}</ResourceView>
 }
 
 export function ProductsPage() {

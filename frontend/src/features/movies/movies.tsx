@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CalendarDays, Clock3, Film, MapPin, Play, Ticket } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Clock3, Film, MapPin, Play, Search, Ticket } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -38,7 +38,7 @@ function MovieCards({ movies, date, branch }: { movies: Movie[]; date?: string; 
         <p className="muted">{[movie.theLoai[0], `${movie.thoiLuongPhut} phút`].filter(Boolean).join(' · ')}</p>
         <Link className="button button--secondary card-action" to={movie.trangThai === 'DANG_CHIEU'
           ? schedulePath(movie.maPhim, date, branch) : moviePath(movie.maPhim)}>
-          <Ticket size={17} /> {movie.trangThai === 'DANG_CHIEU' ? 'Chọn suất' : 'Chi tiết phim'} <ArrowRight className="card-arrow" size={17} />
+          <Ticket size={17} /> {movie.trangThai === 'DANG_CHIEU' ? 'Chọn suất' : 'Chi tiết phim'}
         </Link>
       </div>
     </article>)}
@@ -54,33 +54,59 @@ function BranchOptions({ branches }: { branches: Branch[] }) {
   </>
 }
 
-function QuickBooking({ movies }: { movies: Movie[] }) {
+function QuickBooking({ movies, featuredId }: { movies: Movie[]; featuredId?: string }) {
   const { client, today } = useCinema()
   const branches = useResource('quick-branches', () => client.getBranches())
   const [branch, setBranch] = useState('')
   const [date, setDate] = useState(today)
-  const [movie, setMovie] = useState('')
+  const [movie, setMovie] = useState<string>()
+  const [showId, setShowId] = useState('')
   const navigate = useNavigate()
+  const filmId = movie ?? featuredId ?? ''
+  const shows = useResource(`quick-shows:${filmId}:${branch}:${date}`, () =>
+    client.getShowtimes({ maPhim: filmId, maChiNhanh: branch, date: isDate(date) ? date : today }))
+  const available = shows.status === 'ready' ? shows.data.items.filter((item) => item.dangBan) : []
+  const choice = available.find((item) => item.maSuat === showId) ?? available[0]
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    navigate(schedulePath(movie, date, branch))
+    navigate(choice ? `/dat-ve/${encodeURIComponent(choice.maSuat)}` : schedulePath(filmId, date, branch))
   }
 
   return <div className="container quick-wrap">
-    <form className="quick-booking" onSubmit={submit}>
-      <div className="quick-title"><span className="icon-square"><CalendarDays size={25} /></span><h2>Đặt vé<br className="quick-break" /> nhanh</h2></div>
-      <Field label="Chi nhánh">
-        <select value={branch} onChange={(event) => setBranch(event.target.value)} aria-busy={branches.status === 'loading'}>
-          <BranchOptions branches={branches.status === 'ready' ? branches.data.items : []} />
-        </select>
-      </Field>
-      <Field label="Ngày chiếu"><DateInput required value={date} onChange={(event) => setDate(event.target.value)} /></Field>
-      <Field label="Phim"><select value={movie} onChange={(event) => setMovie(event.target.value)}>
-        <option value="">Tất cả phim</option>
-        {movies.map((item) => <option key={item.maPhim} value={item.maPhim}>{item.tenPhim}</option>)}
-      </select></Field>
-      <button className="button button--primary quick-submit" type="submit">Tìm suất <ArrowRight size={18} /></button>
+    <form className="quick-booking" onSubmit={submit} aria-labelledby="quick-booking-title">
+      <h2 id="quick-booking-title"><Ticket size={20} aria-hidden="true" /> Đặt vé nhanh</h2>
+      <div className="quick-controls">
+        <Field label="Phim"><select value={filmId} onChange={(event) => { setMovie(event.target.value); setShowId('') }}>
+          <option value="">Tất cả phim</option>
+          {movies.map((item) => <option key={item.maPhim} value={item.maPhim}>{item.tenPhim}</option>)}
+        </select></Field>
+        <Field label="Chi nhánh">
+          <select value={branch} onChange={(event) => { setBranch(event.target.value); setShowId('') }} aria-busy={branches.status === 'loading'}>
+            <BranchOptions branches={branches.status === 'ready' ? branches.data.items : []} />
+          </select>
+        </Field>
+        <Field label="Ngày chiếu"><DateInput required value={date} onChange={(event) => { setDate(event.target.value); setShowId('') }} /></Field>
+        <fieldset className="quick-times">
+          <legend>Suất chiếu</legend>
+          {available.length > 0 ? <div className="quick-time-options">{available.map((show) => (
+            <button type="button" key={show.maSuat} className="quick-time" aria-pressed={choice?.maSuat === show.maSuat}
+              aria-label={`${formatTime(show.thoiDiemBatDau)}, ${show.tenPhim}, ${show.tenChiNhanh}, ${show.tenPhong}, ${show.dinhDang}`}
+              title={`${show.tenPhim} · ${show.tenChiNhanh} · ${show.tenPhong} · ${show.dinhDang}`}
+              onClick={() => setShowId(show.maSuat)}>
+              <strong>{formatTime(show.thoiDiemBatDau)}</strong>
+              {!filmId && <span>{show.tenPhim}</span>}
+              <span>{branch ? show.tenPhong : show.tenChiNhanh}</span>
+            </button>
+          ))}</div> : <div className="quick-time-state" role="status">
+            {shows.status === 'error' ? <button className="text-button" type="button" onClick={shows.retry}>Tải lại suất chiếu</button>
+              : shows.status === 'loading' ? 'Đang tải suất chiếu…' : 'Không có suất đang bán'}
+          </div>}
+        </fieldset>
+        <button className="button button--primary quick-submit" type="submit">
+          {choice ? 'Chọn ghế' : 'Xem lịch chiếu'}
+        </button>
+      </div>
       {branches.status === 'error' && <div className="quick-error muted" role="status">
         {branches.error.message} <button className="text-button" type="button" onClick={branches.retry}>Thử lại</button>
       </div>}
@@ -93,37 +119,53 @@ export function HomePage() {
   const movies = useResource('home-now', () => client.getMovies({ status: 'DANG_CHIEU' }))
   const upcoming = useResource('home-next', () => client.getMovies({ status: 'SAP_CHIEU' }))
   const [tab, setTab] = useState<'now' | 'next'>('now')
+  const navigate = useNavigate()
+  const nowShowing = movies.status === 'ready' ? movies.data.items : []
+  const featured = nowShowing.find((item) => item.backdropUrl) ?? nowShowing[0]
+
+  function searchMovies(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = String(new FormData(event.currentTarget).get('search') ?? '').trim()
+    navigate(query ? `/phim?${new URLSearchParams({ search: query })}` : '/phim')
+  }
 
   return <>
-    <ResourceView resource={movies} kind="hero">{({ items }) => {
-      const featured = items.find((item) => item.backdropUrl) ?? items[0]
+    <ResourceView resource={movies} kind="hero">{() => {
       if (!featured) return <section className="container section-space"><Empty title="Chưa có phim nổi bật" /></section>
       return <section className="home-hero">
         {(featured.backdropUrl || featured.posterUrl) && <img className="hero-image"
           src={featured.backdropUrl ?? featured.posterUrl ?? undefined} alt="" fetchPriority="high" />}
         <div className="hero-shade" />
-        <div className="container hero-copy">
-          <div className="featured-label"><span /> Phim nổi bật</div>
-          <h1>{featured.tenPhim}</h1>
-          <MovieMeta movie={featured} />
-          {featured.tomTat && <p>{featured.tomTat}</p>}
-          <div className="hero-actions">
-            <Link className="button button--primary" to={schedulePath(featured.maPhim)}><Ticket size={20} /> Xem suất chiếu <ArrowRight size={18} /></Link>
-            <Link className="button button--ghost" to={moviePath(featured.maPhim)}>Chi tiết phim</Link>
+        <div className="container hero-inner">
+          <div className="hero-copy">
+            <div className="featured-label">Phim nổi bật</div>
+            <h1>{featured.tenPhim}</h1>
+            <MovieMeta movie={featured} />
+            {featured.tomTat && <p>{featured.tomTat}</p>}
+            <div className="hero-actions">
+              <Link className="button button--primary" to={schedulePath(featured.maPhim)}><Ticket size={19} /> Xem suất chiếu</Link>
+              <Link className="button button--secondary" to={moviePath(featured.maPhim)}>Chi tiết phim</Link>
+            </div>
           </div>
+          <div className="hero-poster"><Poster src={featured.posterUrl} alt="" priority /></div>
         </div>
       </section>
     }}</ResourceView>
-    <QuickBooking movies={movies.status === 'ready' ? movies.data.items : []} />
+    <QuickBooking movies={nowShowing} featuredId={featured?.maPhim} />
     <section className="container section-space home-movies" aria-labelledby="phim-tai-rap">
       <div className="section-heading">
-        <div><h2 id="phim-tai-rap">Phim tại rạp</h2>
+        <h2 id="phim-tai-rap">Phim tại rạp</h2>
+        <Link className="text-link" to="/phim">Tất cả phim</Link>
+      </div>
+      <div className="movie-toolbar">
           <div className="segmented" role="group" aria-label="Trạng thái phim">
             <button type="button" aria-pressed={tab === 'now'} onClick={() => setTab('now')}>Đang chiếu</button>
             <button type="button" aria-pressed={tab === 'next'} onClick={() => setTab('next')}>Sắp chiếu</button>
           </div>
-        </div>
-        <Link className="text-link" to="/phim">Tất cả phim <ArrowRight size={18} /></Link>
+        <form className="movie-search" role="search" onSubmit={searchMovies}>
+          <input type="search" name="search" placeholder="Tìm tên phim" aria-label="Tìm tên phim" />
+          <button type="submit" aria-label="Tìm phim"><Search size={18} /></button>
+        </form>
       </div>
       <ResourceView resource={tab === 'now' ? movies : upcoming} kind="cards">{({ items }) => <MovieCards movies={items} />}</ResourceView>
     </section>
@@ -203,7 +245,7 @@ function ShowtimeList({ items, branches, showMovie }: { items: Showtime[]; branc
           {show.dangBan
             ? <Link className="show-time" to={`/dat-ve/${encodeURIComponent(show.maSuat)}`}
               aria-label={`Chọn suất ${formatTime(show.thoiDiemBatDau)} ${show.tenPhim} tại ${show.tenChiNhanh}`}>
-              {formatTime(show.thoiDiemBatDau)} <ArrowRight size={16} />
+              {formatTime(show.thoiDiemBatDau)}
             </Link>
             : <span className="show-closed">{formatTime(show.thoiDiemBatDau)} · Ngừng bán</span>}
         </div>)}

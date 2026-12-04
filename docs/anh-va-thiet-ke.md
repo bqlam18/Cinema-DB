@@ -1,6 +1,6 @@
 # Ảnh và thiết kế CineL09
 
-Giao diện dùng phương án CineL09 trong đặc tả với nền xanh đen, nút cam và chữ Be Vietnam Pro. Phiên truy cập hiện tại không đọc được canvas Figma. [Frame tham chiếu 13-8](https://www.figma.com/design/ZiisdyZ5x9eGTtO0YOl3fZ/Movie-Ticket-Booking-Website--Community-?node-id=13-8)
+Giao diện khách của CineL09 dùng nền than, điểm nhấn đỏ và chữ Be Vietnam Pro. Trang chủ có ảnh nền toàn chiều rộng, poster nổi bật và thanh đặt vé theo suất. Màn chọn ghế đặt poster và danh sách ghế đã chọn cạnh sơ đồ rạp. Hai màn hình sử dụng các ảnh CineL09 bên dưới.
 
 Bốn ảnh dưới đây được tạo bằng công cụ ImageGen tích hợp và lưu dưới dạng WebP trong frontend. Chữ, thông tin phim và nút thao tác nằm trong HTML.
 
