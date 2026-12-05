@@ -8,6 +8,7 @@ Bộ SQL đánh số theo mẫu báo cáo BTL2. Phần 1 dùng schema, ràng bu�
 |---|---|---|
 | 1.1.a | [Tạo bảng](phan-1/1.1.a.Create_table.sql) | Tạo schema `cinema` và 35 bảng cùng khóa chính, khóa ngoại. |
 | 1.1.b | [Ràng buộc](phan-1/1.1.b.Rang_buoc.sql) | Thêm CHECK, ràng buộc chống trùng giờ và ghế, cùng hai view hỗ trợ. |
+| 1.1.b | [CHECK 08 của Trang](phan-1/1.1.b.08.Check_soat_ve.sql) | Vé đã sử dụng cần thời điểm soát, vé chưa sử dụng để trống. Thời điểm soát phải từ lúc phát hành trở đi. |
 | 1.1 | [Dữ liệu mẫu](phan-1/1.1.Du_lieu_mau.sql) | Nạp phim, chi nhánh, suất chiếu, đơn hàng và giao dịch mẫu. [Kiểm tra dữ liệu và CHECK](phan-1/demo/1.1.Demo_Rang_buoc_va_du_lieu.sql) |
 | 1.2 | [Năm chỉ mục](phan-1/1.2.Chi_muc.sql) | So sánh kế hoạch thực thi trên cùng dữ liệu. [EXPLAIN](phan-1/demo/1.2.Demo_EXPLAIN.sql) |
 
@@ -15,12 +16,12 @@ Bộ SQL đánh số theo mẫu báo cáo BTL2. Phần 1 dùng schema, ràng bu�
 
 | Thành viên | File SQL | Nội dung |
 |---|---|---|
-| Trang | [1.3.Truy_van_Trang.sql](phan-1/1.3.Truy_van_Trang.sql) | Lịch chiếu theo chi nhánh và danh sách đơn đã thanh toán. Hai câu lọc và sắp xếp. |
+| Trang | [1.3.Truy_van_Trang.sql](phan-1/1.3.Truy_van_Trang.sql) | Hai câu lọc lịch chiếu và đơn đã thanh toán, cùng câu tìm khách có chi tiêu cao hơn bình quân. |
 | Hậu | [1.3.Truy_van_Hau.sql](phan-1/1.3.Truy_van_Hau.sql) | Vé và tiền vé theo phim, khoản thu theo chi nhánh. Hai câu gom nhóm tách từ `SELECT` của thủ tục v2. |
 | Lâm | [1.3.Truy_van.sql](phan-1/1.3.Truy_van.sql) | Câu 5 tìm chi nhánh thu cao hơn bình quân bằng `SUM` và `AVG` lồng. Câu 1–4 là ví dụ tham khảo. |
 | Kỳ | [1.3.Truy_van_Ky.sql](phan-1/1.3.Truy_van_Ky.sql) | Lịch sử đơn của `TK001` và khuyến mãi đang hiệu lực. Để demo câu khuyến mãi, dùng mốc 12:00 ngày 16/11/2026 theo chú thích trong file. |
 
-Năm câu đáp ứng các dạng của mẫu báo cáo gồm hai câu của Trang, hai câu gom nhóm từ thủ tục Hậu và câu 5 của Lâm. Hai câu của Kỳ chạy độc lập cùng bộ dữ liệu.
+Năm câu đáp ứng các dạng của mẫu báo cáo gồm hai câu đầu của Trang, hai câu gom nhóm từ thủ tục Hậu và câu 5 của Lâm. Câu chi tiêu của Trang và hai câu của Kỳ chạy độc lập cùng bộ dữ liệu.
 
 Để demo 1.2, tạo database riêng tên `cinema_v8_benchmark`. Chạy lần lượt file tạo bảng, ràng buộc và dữ liệu mẫu 1.1, rồi nạp [dữ liệu đo](phan-1/demo/1.2.Du_lieu_do.sql). Lấy kế hoạch lần đầu bằng file EXPLAIN, chạy file chỉ mục 1.2 và lấy kế hoạch lần hai với cùng file EXPLAIN.
 
@@ -36,12 +37,14 @@ Năm câu đáp ứng các dạng của mẫu báo cáo gồm hai câu của Tra
 
 ## Cài và demo trong pgAdmin
 
-1. Trên database trắng, mở **Query Tool**. Chạy toàn bộ từng file 1.1 theo thứ tự **tạo bảng → ràng buộc → dữ liệu mẫu**.
+1. Trên database trắng, mở **Query Tool**. Chạy toàn bộ từng file 1.1 theo thứ tự **tạo bảng → ràng buộc → CHECK 08 → dữ liệu mẫu**.
 2. Cài chỉ mục 1.2, [hàm kiểm tra ưu đãi](ho-tro/kiem_tra_khuyen_mai.sql) và chạy [kiểm tra chữ ký routine](ho-tro/kiem_tra_phien_ban.sql) để phát hiện các phiên bản cũ trùng nghiệp vụ.
 3. Cài lần lượt **2.1 → 2.2 → 2.3 → 2.4**. Dữ liệu mẫu được nạp trước 2.2 để giữ đúng trạng thái của các suất lịch sử.
 4. Trên `cinel09_demo` đã cài sẵn, mở trực tiếp file 1.3 hoặc một file demo ở trên. Chọn từng câu `SELECT` rồi nhấn **F5** để xem kết quả trong **Data Output**. Chạy trọn từng file demo Phần 2 để `ROLLBACK` hoàn tác các dòng thử và xem các ca lỗi dự kiến ở **Messages**.
 
 Khi nâng cấp database đã cài bản tích hợp, chạy kiểm tra chữ ký rồi cài lại **2.1 → 2.2 → 2.3**. Sau đó chạy backend bản mới cùng SQL đã cập nhật. File 2.2 thay hai trigger cũ. Ràng buộc `EXCLUDE` của mục 1.1.b xử lý trùng lịch và trùng ghế kể cả khi có nhiều giao dịch đồng thời.
+
+Với database đã cài Phần 1, chạy riêng file CHECK 08 trong **Query Tool** để áp dụng ràng buộc cho bảng vé hiện có.
 
 `app.manage install` chạy thứ tự trên và cài thêm các migration, lịch chiếu demo cho web. `app.manage verify` chạy các truy vấn và kịch bản kiểm tra. [Cách chạy web và kết nối pgAdmin](../README.md)
 

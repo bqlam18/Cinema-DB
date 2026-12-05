@@ -39,6 +39,7 @@ def install(conn) -> None:
             run_sql(conn, PART_ONE / "1.1.a.Create_table.sql")
         if not layout["has_constraints"]:
             run_sql(conn, PART_ONE / "1.1.b.Rang_buoc.sql")
+        run_sql(conn, PART_ONE / "1.1.b.08.Check_soat_ve.sql")
     state = conn.execute("""
         SELECT (SELECT count(*) FROM cinema.phim) AS films,
                (SELECT count(*) FROM cinema.chi_nhanh) AS branches,

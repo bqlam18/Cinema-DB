@@ -1,4 +1,4 @@
--- Chạy sau khi nạp dữ liệu mẫu và cài ho-tro/kiem_tra_khuyen_mai.sql.
+-- Chạy sau khi nạp dữ liệu mẫu, cài CHECK 08 và ho-tro/kiem_tra_khuyen_mai.sql.
 SELECT count(*) AS so_bang
 FROM information_schema.tables
 WHERE table_schema = 'cinema' AND table_type = 'BASE TABLE';
@@ -91,3 +91,19 @@ EXCEPTION WHEN check_violation THEN
     RAISE NOTICE 'Đạt 23514: ràng buộc % từ chối thời lượng 0 phút.', ten_rang_buoc;
 END;
 $demo_check$;
+
+-- CHECK 08 từ chối vé đã sử dụng thiếu thời điểm soát.
+DO $demo_soat_ve$
+DECLARE
+    ten_rang_buoc text;
+BEGIN
+    UPDATE cinema.ve SET trang_thai = 'DA_SU_DUNG', thoi_diem_soat = NULL WHERE ma_ve = 'VE002';
+    RAISE EXCEPTION 'Ca thử vé đã sử dụng thiếu thời điểm soát chưa bị từ chối';
+EXCEPTION WHEN check_violation THEN
+    GET STACKED DIAGNOSTICS ten_rang_buoc = CONSTRAINT_NAME;
+    IF ten_rang_buoc <> 'ck_ve_trang_thai_soat' THEN
+        RAISE;
+    END IF;
+    RAISE NOTICE 'Đạt 23514: ràng buộc % yêu cầu thời điểm soát cho vé đã sử dụng.', ten_rang_buoc;
+END;
+$demo_soat_ve$;

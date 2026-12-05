@@ -1,4 +1,4 @@
--- 1.3. Hai truy vấn của Trang để demo tra lịch chiếu và đơn đã thanh toán.
+-- 1.3. Ba truy vấn của Trang.
 -- QUERY 1: Tra cứu phim và lịch chiếu
 SELECT  cn.ten_chi_nhanh,
         pc.ten_phong,
@@ -46,3 +46,35 @@ WHERE   dh.trang_thai = 'DA_XAC_NHAN'
   AND   dh.thoi_diem_tao >= TIMESTAMPTZ '2026-11-02 00:00:00+07'
   AND   dh.thoi_diem_tao <  TIMESTAMPTZ '2026-11-03 00:00:00+07'
 ORDER BY tt.so_tien DESC, dh.thoi_diem_tao;
+
+-- Câu 3. Khách chi tiêu cao hơn bình quân của những khách đã thanh toán.
+SELECT
+    tk.ma_tai_khoan,
+    tk.ho,
+    tk.ten,
+    SUM(tt.so_tien) AS tong_chi_tieu
+FROM cinema.tai_khoan tk
+JOIN cinema.don_hang dh
+    ON tk.ma_tai_khoan = dh.ma_tai_khoan_khach_hang
+JOIN cinema.thanh_toan tt
+    ON dh.ma_don = tt.ma_don
+WHERE tt.trang_thai = 'THANH_CONG'
+    AND dh.trang_thai = 'DA_XAC_NHAN'
+    AND COALESCE(tt.so_tien_hoan, 0) = 0
+GROUP BY tk.ma_tai_khoan, tk.ho, tk.ten
+HAVING SUM(tt.so_tien) > (
+    SELECT AVG(x.tong_chi_tieu)
+    FROM (
+        SELECT
+            dh2.ma_tai_khoan_khach_hang,
+            SUM(tt2.so_tien) AS tong_chi_tieu
+        FROM cinema.don_hang dh2
+        JOIN cinema.thanh_toan tt2
+            ON dh2.ma_don = tt2.ma_don
+        WHERE tt2.trang_thai = 'THANH_CONG'
+            AND dh2.trang_thai = 'DA_XAC_NHAN'
+            AND COALESCE(tt2.so_tien_hoan, 0) = 0
+        GROUP BY dh2.ma_tai_khoan_khach_hang
+    ) x
+)
+ORDER BY tong_chi_tieu DESC;
