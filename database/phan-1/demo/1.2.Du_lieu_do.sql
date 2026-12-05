@@ -14,7 +14,7 @@ INSERT INTO cinema.phim
  (ma_phim,ten_phim,thoi_luong_phut,ngay_bat_dau_duoc_chieu,ngay_ket_thuc_duoc_chieu,trang_thai)
 VALUES ('BM-PHIM','Phim dữ liệu đo chỉ mục',100,'2027-01-01','2030-01-01','DANG_CHIEU');
 INSERT INTO cinema.thuoc_the_loai VALUES ('BM-PHIM','TL001');
-INSERT INTO cinema.phim_dinh_dang VALUES ('BM-PHIM','2D');
+INSERT INTO cinema.dinh_dang_co_the_co VALUES ('BM-PHIM','2D');
 
 INSERT INTO cinema.suat_chieu
  (ma_suat,thoi_diem_bat_dau,thoi_luong_ap_dung,dinh_dang,trang_thai,ma_phim,ma_phong)
@@ -29,7 +29,7 @@ SELECT 'BM-KM-' || g, 'BM-MA-' || g, 'Mã dữ liệu đo ' || g,
 FROM generate_series(1,10000) g;
 INSERT INTO cinema.voucher
 SELECT 'BM-KM-' || g, 'SO_TIEN', 1000, NULL FROM generate_series(1,10000) g;
-INSERT INTO cinema.khuyen_mai_ap_dung_chi_nhanh
+INSERT INTO cinema.ap_dung_chi_nhanh
 SELECT 'BM-KM-' || g, CASE WHEN g=1 THEN 'CN002' ELSE 'CN001' END
 FROM generate_series(1,10000) g;
 

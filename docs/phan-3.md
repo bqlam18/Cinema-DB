@@ -168,7 +168,7 @@ SELECT d.ma_don, d.trang_thai AS trang_thai_don, tt.so_tien,
 FROM cinema.don_hang d
 JOIN cinema.thanh_toan tt USING (ma_don)
 LEFT JOIN cinema.dat_ghe g USING (ma_don)
-LEFT JOIN cinema.ve v USING (ma_don, so_dong)
+LEFT JOIN cinema.ve v USING (ma_don, so_thu_tu)
 WHERE d.ma_don = '<mã đơn trên màn hình>';
 ```
 
@@ -176,7 +176,7 @@ Kết quả gồm đơn `DA_XAC_NHAN`, thanh toán `THANH_CONG`, ghế `DA_CHOT`
 
 ## Kết quả chạy SQL và kiểm thử
 
-Trên PostgreSQL 18.6, demo 1.1 xác nhận 35 bảng nghiệp vụ và các ca khuyến mãi. Các file demo 2.1–2.4 chạy thủ tục, hàm và trigger, sau đó rollback dữ liệu thử. Bộ truy vấn 1.3 chạy được cho cả bốn thành viên. Tại mốc 12:00 ngày 16/11/2026, truy vấn của Kỳ trả 6 khuyến mãi có hiệu lực theo thời gian và trạng thái. Hai truy vấn gom nhóm của Hậu cho 2 vé với tiền vé 180.000 ₫ và khoản thu theo chi nhánh cộng lại là 239.000 ₫. [Danh mục truy vấn và demo](../database/README.md)
+Trên PostgreSQL 18.6, demo 1.1 xác nhận 35 bảng nghiệp vụ và các ca khuyến mãi. Các file demo 2.1–2.4 chạy thủ tục, hàm và trigger, sau đó rollback dữ liệu thử. Bộ truy vấn 1.3 chạy được cho cả bốn thành viên. Tại mốc 12:00 ngày 16/11/2026, truy vấn của Kỳ trả 6 khuyến mãi có hiệu lực theo thời gian và trạng thái. Với bộ mẫu mở rộng, hai truy vấn gom nhóm của Hậu cho 7 vé trong tháng 12/2026 với tiền vé 730.000 ₫ và thực thu theo chi nhánh cộng lại là 885.000 ₫. [Danh mục truy vấn và demo](../database/README.md)
 
 Phép đo chỉ mục thực hiện trong database `cinema_v8_benchmark`. Sau khi cài bảng và dữ liệu mẫu 1.1, nạp dữ liệu đo 1.2, chạy EXPLAIN, cài chỉ mục rồi chạy lại EXPLAIN trên cùng dữ liệu. Các giá trị dưới đây là số block dùng chung ghi trong `EXPLAIN (ANALYZE, BUFFERS)` ở một lượt đo. [Thứ tự chạy các file đo](../database/README.md#phần-1)
 
@@ -204,4 +204,4 @@ Khôi phục dữ liệu và mở các đơn khi mốc demo còn trước 16:05.
 
 Ảnh được chụp từ ứng dụng chạy với mock. [Trang chủ](anh/p3_01_trang_chu.png) · [Voucher hợp lệ](anh/p3_05_ma_hop_le.png) · [Mã sai chi nhánh](anh/p3_06_ma_sai_chi_nhanh.png)
 
-Schema và dữ liệu mẫu dựa trên bộ PostgreSQL v8. [Các script Phần 2](../database/README.md#phần-2) tích hợp thủ tục Hậu v2, trigger của Kỳ và hàm của Trang. EERD dùng tab `EERD_V8` của tệp Draw.io bàn giao. Cách trình bày phần 3 dựa trên mẫu báo cáo BTL2 cập nhật 10/11/2026.
+Schema dùng tên theo tab `EERD_V8` trong tệp Draw.io Hậu gửi và nạp dữ liệu mẫu mở rộng của Trang. [Các script Phần 2](../database/README.md#phần-2) tích hợp thủ tục Hậu v2, trigger của Kỳ và hàm của Trang. Cách trình bày phần 3 dựa trên mẫu báo cáo BTL2 cập nhật 10/11/2026.

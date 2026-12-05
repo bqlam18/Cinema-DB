@@ -17,7 +17,7 @@ CREATE INDEX IF NOT EXISTS ix_cinema_tt_thu_gio
 
 -- I4. Danh sách mã tại một chi nhánh, truy ngược theo chi nhánh thay vì theo mã.
 CREATE INDEX IF NOT EXISTS ix_cinema_km_cn_nguoc
-    ON cinema.khuyen_mai_ap_dung_chi_nhanh (ma_chi_nhanh, ma_khuyen_mai);
+    ON cinema.ap_dung_chi_nhanh (ma_chi_nhanh, ma_khuyen_mai);
 
 -- I5. Đếm các đơn đã xác nhận dùng một chiến dịch để kiểm tra hạn mức.
 CREATE INDEX IF NOT EXISTS ix_cinema_don_km_xac_nhan

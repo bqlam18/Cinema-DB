@@ -97,17 +97,18 @@ def check_show(conn: Connection, body: ShowWrite) -> None:
     if room is None:
         raise ApiError(422, "22023", "Phòng hoặc chi nhánh hiện không hoạt động.", {"maPhong": "Chọn phòng đang hoạt động."})
     compatible = conn.execute("""
-        SELECT 1 FROM cinema.phim_dinh_dang p JOIN cinema.dinh_dang_ho_tro r ON p.dinh_dang = r.dinh_dang_ho_tro
-        WHERE p.ma_phim = %s AND r.ma_phong = %s AND p.dinh_dang = %s
+        SELECT 1 FROM cinema.dinh_dang_co_the_co p
+        JOIN cinema.dinh_dang_ho_tro r ON p.dinh_dang_co_the_co = r.dinh_dang_ho_tro
+        WHERE p.ma_phim = %s AND r.ma_phong = %s AND p.dinh_dang_co_the_co = %s
     """, (body.ma_phim, body.ma_phong, body.dinh_dang)).fetchone()
     if compatible is None:
         raise ApiError(422, "22023", "Phim và phòng chưa hỗ trợ định dạng này.", {"dinhDang": "Chọn định dạng phù hợp."})
 
 
 def store_subtitles(conn: Connection, show: str, subtitles: list[str]) -> None:
-    conn.execute("DELETE FROM cinema.suat_chieu_phu_de WHERE ma_suat = %s", (show,))
+    conn.execute("DELETE FROM cinema.phu_de WHERE ma_suat = %s", (show,))
     conn.execute("""
-        INSERT INTO cinema.suat_chieu_phu_de (ma_suat, ngon_ngu_phu_de)
+        INSERT INTO cinema.phu_de (ma_suat, phu_de)
         SELECT %s, language FROM unnest(%s::text[]) AS language ON CONFLICT DO NOTHING
     """, (show, subtitles))
 
@@ -165,7 +166,7 @@ def edit_showtime(ma_suat: Id, body: ShowWrite, request: Request):
 @router.delete("/showtimes/{ma_suat}", status_code=204)
 def delete_showtime(ma_suat: Id, request: Request):
     with database(request).connection() as conn:
-        conn.execute("DELETE FROM cinema.suat_chieu_phu_de WHERE ma_suat = %s", (ma_suat,))
+        conn.execute("DELETE FROM cinema.phu_de WHERE ma_suat = %s", (ma_suat,))
         if not conn.execute("DELETE FROM cinema.suat_chieu WHERE ma_suat = %s", (ma_suat,)).rowcount:
             raise missing("suất chiếu để xóa")
 
@@ -189,9 +190,9 @@ def promotions(request: Request):
         return page(conn.execute("""
             SELECT k.ma_nhap AS "maNhap", k.ten, CASE WHEN v.ma_khuyen_mai IS NOT NULL THEN 'VOUCHER' ELSE 'COUPON' END AS loai,
                    k.bat_dau AS "batDau", k.ket_thuc AS "ketThuc",
-                   ARRAY(SELECT ma_phim FROM cinema.khuyen_mai_ap_dung_phim p
+                   ARRAY(SELECT ma_phim FROM cinema.ap_dung_phim p
                          WHERE p.ma_khuyen_mai = k.ma_khuyen_mai ORDER BY ma_phim) AS "maPhim",
-                   ARRAY(SELECT ma_chi_nhanh FROM cinema.khuyen_mai_ap_dung_chi_nhanh b
+                   ARRAY(SELECT ma_chi_nhanh FROM cinema.ap_dung_chi_nhanh b
                          WHERE b.ma_khuyen_mai = k.ma_khuyen_mai ORDER BY ma_chi_nhanh) AS "maChiNhanh"
             FROM cinema.khuyen_mai k LEFT JOIN cinema.voucher v USING (ma_khuyen_mai)
             ORDER BY k.bat_dau DESC, k.ma_nhap

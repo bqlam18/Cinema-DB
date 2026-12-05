@@ -3,8 +3,8 @@ SELECT count(*) AS so_bang
 FROM information_schema.tables
 WHERE table_schema = 'cinema' AND table_type = 'BASE TABLE';
 
-SELECT f.ma_phim,f.dinh_dang FROM cinema.phim_dinh_dang f ORDER BY 1,2;
-SELECT ma_suat,ngon_ngu_phu_de FROM cinema.suat_chieu_phu_de ORDER BY 1,2;
+SELECT f.ma_phim,f.dinh_dang_co_the_co FROM cinema.dinh_dang_co_the_co f ORDER BY 1,2;
+SELECT ma_suat,phu_de FROM cinema.phu_de ORDER BY 1,2;
 SELECT * FROM cinema.v_diem_thanh_vien ORDER BY ma_the;
 SELECT * FROM cinema.v_luot_khuyen_mai ORDER BY ma_khuyen_mai;
 
@@ -35,7 +35,7 @@ ORDER BY m.stt;
 SELECT s.ma_suat, g.so_ghe, bg.loai_ghe, bg.nhom_ngay, s.dinh_dang, g.don_gia_ve
 FROM cinema.dat_ghe g JOIN cinema.suat_chieu s USING (ma_suat)
 JOIN cinema.bang_gia bg ON bg.ma_gia = g.ma_gia
-WHERE g.ma_don = 'DH005' ORDER BY g.so_dong;
+WHERE g.ma_don = 'DH005' ORDER BY g.so_thu_tu;
 
 SELECT d.ma_don, d.trang_thai AS trang_thai_don, t.trang_thai AS trang_thai_thu, t.so_tien, t.so_tien_hoan
 FROM cinema.don_hang d JOIN cinema.thanh_toan t USING (ma_don)

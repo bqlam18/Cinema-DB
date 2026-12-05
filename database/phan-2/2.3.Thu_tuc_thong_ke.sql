@@ -41,7 +41,7 @@ BEGIN
 
     FOR v_rec IN
         SELECT p.ma_phim, p.ten_phim, count(DISTINCT sc.ma_suat) AS so_suat,
-               count(dg.so_dong) AS so_ve, coalesce(sum(dg.don_gia_ve), 0) AS doanh_thu_ve
+               count(dg.so_thu_tu) AS so_ve, coalesce(sum(dg.don_gia_ve), 0) AS doanh_thu_ve
         FROM cinema.phim AS p
         LEFT JOIN cinema.suat_chieu AS sc
           ON sc.ma_phim = p.ma_phim AND sc.trang_thai <> 'DA_HUY'
@@ -50,7 +50,7 @@ BEGIN
         LEFT JOIN cinema.dat_ghe AS dg ON dg.ma_don = dh.ma_don AND dg.trang_thai = 'DA_CHOT'
         WHERE p_trang_thai IS NULL OR p.trang_thai = p_trang_thai
         GROUP BY p.ma_phim, p.ten_phim
-        HAVING count(dg.so_dong) >= p_so_ve_toi_thieu
+        HAVING count(dg.so_thu_tu) >= p_so_ve_toi_thieu
         ORDER BY doanh_thu_ve DESC, p.ma_phim
     LOOP
         p_tong_ve := p_tong_ve + v_rec.so_ve;

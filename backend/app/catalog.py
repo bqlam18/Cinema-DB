@@ -20,7 +20,8 @@ MOVIE_SELECT = """
            CASE WHEN p.poster_url = '/images/ph001.webp' THEN '/images/hero.webp' END AS "backdropUrl",
            ARRAY(SELECT l.ten_the_loai FROM cinema.thuoc_the_loai t JOIN cinema.the_loai l USING (ma_the_loai)
                  WHERE t.ma_phim = p.ma_phim ORDER BY l.ma_the_loai) AS "theLoai",
-           ARRAY(SELECT f.dinh_dang FROM cinema.phim_dinh_dang f WHERE f.ma_phim = p.ma_phim ORDER BY f.dinh_dang) AS "dinhDang"
+           ARRAY(SELECT f.dinh_dang_co_the_co FROM cinema.dinh_dang_co_the_co f
+                 WHERE f.ma_phim = p.ma_phim ORDER BY f.dinh_dang_co_the_co) AS "dinhDang"
     FROM cinema.phim AS p
 """
 
@@ -48,8 +49,8 @@ SHOW_SELECT = """
            r.ten_phong AS "tenPhong", r.ma_chi_nhanh AS "maChiNhanh", c.ten_chi_nhanh AS "tenChiNhanh",
            s.thoi_diem_bat_dau AS "thoiDiemBatDau", s.thoi_luong_ap_dung AS "thoiLuongApDung", s.dinh_dang AS "dinhDang",
            s.long_tieng AS "longTieng", s.trang_thai AS "trangThai",
-           ARRAY(SELECT d.ngon_ngu_phu_de FROM cinema.suat_chieu_phu_de d
-                 WHERE d.ma_suat = s.ma_suat ORDER BY d.ngon_ngu_phu_de) AS "phuDe",
+           ARRAY(SELECT d.phu_de FROM cinema.phu_de d
+                 WHERE d.ma_suat = s.ma_suat ORDER BY d.phu_de) AS "phuDe",
            (s.trang_thai = 'DA_LEN_LICH' AND r.trang_thai = 'HOAT_DONG' AND c.trang_thai = 'HOAT_DONG'
             AND p.trang_thai = 'DANG_CHIEU' AND s.thoi_diem_bat_dau > statement_timestamp() + interval '5 minutes') AS "dangBan"
     FROM cinema.suat_chieu s JOIN cinema.phim p USING (ma_phim)

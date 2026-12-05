@@ -1,12 +1,12 @@
 -- 1.3. Hai câu gom nhóm tách từ SELECT trong thủ tục thống kê của Hậu v2.
 
--- Số suất, số vé và tiền vé trước ưu đãi theo phim trong tháng 11/2026.
+-- Số suất, số vé và tiền vé trước ưu đãi theo phim trong tháng 12/2026.
 WITH tham_so AS (
-    SELECT TIMESTAMPTZ '2026-11-01 00:00+07' AS tu_luc,
-           TIMESTAMPTZ '2026-12-01 00:00+07' AS den_luc
+    SELECT TIMESTAMPTZ '2026-12-01 00:00+07' AS tu_luc,
+           TIMESTAMPTZ '2027-01-01 00:00+07' AS den_luc
 )
 SELECT p.ma_phim, p.ten_phim, count(DISTINCT sc.ma_suat) AS so_suat,
-       count(dg.so_dong) AS so_ve, coalesce(sum(dg.don_gia_ve), 0) AS doanh_thu_ve
+       count(dg.so_thu_tu) AS so_ve, coalesce(sum(dg.don_gia_ve), 0) AS doanh_thu_ve
 FROM cinema.phim AS p
 CROSS JOIN tham_so AS ts
 LEFT JOIN cinema.suat_chieu AS sc
@@ -17,10 +17,10 @@ LEFT JOIN cinema.dat_ghe AS dg ON dg.ma_don = dh.ma_don AND dg.trang_thai = 'DA_
 GROUP BY p.ma_phim, p.ten_phim
 ORDER BY doanh_thu_ve DESC, p.ma_phim;
 
--- Đơn thanh toán thành công, giảm giá và số tiền thực thu theo chi nhánh trong tháng 11/2026.
+-- Đơn thanh toán thành công, giảm giá và số tiền thực thu theo chi nhánh trong tháng 12/2026.
 WITH tham_so AS (
-    SELECT TIMESTAMPTZ '2026-11-01 00:00+07' AS tu_luc,
-           TIMESTAMPTZ '2026-12-01 00:00+07' AS den_luc
+    SELECT TIMESTAMPTZ '2026-12-01 00:00+07' AS tu_luc,
+           TIMESTAMPTZ '2027-01-01 00:00+07' AS den_luc
 ), thu_theo_rap AS (
     SELECT dh.ma_chi_nhanh, count(*) AS so_don,
            coalesce(sum(dh.tien_giam_ap_dung), 0) AS tong_giam, sum(tt.so_tien) AS doanh_thu

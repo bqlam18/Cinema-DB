@@ -28,13 +28,13 @@ WITH du_lieu AS (
            g.so_ghe_hieu_luc, g.so_ghe_dung_phong,
            h.so_dong_sp, h.so_luong_mua_cung_qua,
            g.tien_ve + h.tien_sp AS tam_tinh,
-           EXISTS (SELECT 1 FROM cinema.khuyen_mai_ap_dung_chi_nhanh x
+           EXISTS (SELECT 1 FROM cinema.ap_dung_chi_nhanh x
                    WHERE x.ma_khuyen_mai = k.ma_khuyen_mai) AS co_pham_vi_chi_nhanh,
-           EXISTS (SELECT 1 FROM cinema.khuyen_mai_ap_dung_chi_nhanh x
+           EXISTS (SELECT 1 FROM cinema.ap_dung_chi_nhanh x
                    WHERE x.ma_khuyen_mai = k.ma_khuyen_mai AND x.ma_chi_nhanh = d.ma_chi_nhanh) AS dung_chi_nhanh,
-           EXISTS (SELECT 1 FROM cinema.khuyen_mai_ap_dung_phim x
+           EXISTS (SELECT 1 FROM cinema.ap_dung_phim x
                    WHERE x.ma_khuyen_mai = k.ma_khuyen_mai) AS co_gioi_han_phim,
-           EXISTS (SELECT 1 FROM cinema.khuyen_mai_ap_dung_phim x
+           EXISTS (SELECT 1 FROM cinema.ap_dung_phim x
                    WHERE x.ma_khuyen_mai = k.ma_khuyen_mai AND x.ma_phim = s.ma_phim) AS dung_phim
     FROM (VALUES (1)) AS tham_so(dummy)
     LEFT JOIN cinema.don_hang d ON d.ma_don = p_ma_don

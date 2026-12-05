@@ -389,7 +389,7 @@ COMMENT ON TABLE cinema.don_hang IS 'Quan hệ 25: ĐƠN HÀNG - L09 Nhóm 8, BT
 -- Thứ tự thực thi 26; quan hệ 26 trong báo cáo: ĐẶT GHẾ
 CREATE TABLE cinema.dat_ghe (
     ma_don varchar(20),
-    so_dong integer,
+    so_thu_tu integer,
     thoi_diem_giu timestamptz NOT NULL,
     han_giu timestamptz NOT NULL,
     don_gia_ve numeric(14,2) NOT NULL,
@@ -398,7 +398,7 @@ CREATE TABLE cinema.dat_ghe (
     so_ghe varchar(10) NOT NULL,
     ma_gia varchar(20) NOT NULL,
     ma_suat varchar(20) NOT NULL, -- bản sao vật lý từ đơn để kiểm tra trùng ghế theo suất
-    CONSTRAINT pk_dat_ghe PRIMARY KEY (ma_don, so_dong),
+    CONSTRAINT pk_dat_ghe PRIMARY KEY (ma_don, so_thu_tu),
     CONSTRAINT fk_dat_ghe_1 FOREIGN KEY (ma_don)
         REFERENCES cinema.don_hang (ma_don)
         ON UPDATE CASCADE ON DELETE NO ACTION,
@@ -435,13 +435,13 @@ CREATE TABLE cinema.ve (
     trang_thai varchar(30) NOT NULL,
     thoi_diem_soat timestamptz,
     ma_don varchar(20) NOT NULL,
-    so_dong integer NOT NULL,
+    so_thu_tu integer NOT NULL,
     ma_nhan_vien_soat_ve varchar(20),
     CONSTRAINT pk_ve PRIMARY KEY (ma_ve),
     CONSTRAINT uq_ve_1 UNIQUE (ma_qr),
-    CONSTRAINT uq_ve_2 UNIQUE (ma_don, so_dong),
-    CONSTRAINT fk_ve_1 FOREIGN KEY (ma_don, so_dong)
-        REFERENCES cinema.dat_ghe (ma_don, so_dong)
+    CONSTRAINT uq_ve_2 UNIQUE (ma_don, so_thu_tu),
+    CONSTRAINT fk_ve_1 FOREIGN KEY (ma_don, so_thu_tu)
+        REFERENCES cinema.dat_ghe (ma_don, so_thu_tu)
         ON UPDATE CASCADE ON DELETE NO ACTION,
     CONSTRAINT fk_ve_2 FOREIGN KEY (ma_nhan_vien_soat_ve)
         REFERENCES cinema.nhan_vien (ma_tai_khoan)
@@ -491,45 +491,45 @@ COMMENT ON TABLE cinema.danh_gia IS 'Quan hệ 30: ĐÁNH GIÁ - L09 Nhóm 8, BT
 COMMENT ON COLUMN cinema.suat_chieu.long_tieng IS 'Ngôn ngữ lồng tiếng, NULL nếu chiếu bản gốc.';
 COMMENT ON COLUMN cinema.dat_ghe.ma_suat IS 'Cột kỹ thuật cho ràng buộc loại trừ; khóa ngoại ghép bảo đảm trùng mã suất của đơn.';
 
-CREATE TABLE cinema.phim_dinh_dang (
+CREATE TABLE cinema.dinh_dang_co_the_co (
     ma_phim varchar(20),
-    dinh_dang varchar(30),
-    CONSTRAINT pk_phim_dinh_dang PRIMARY KEY (ma_phim, dinh_dang),
-    CONSTRAINT fk_phim_dinh_dang_1 FOREIGN KEY (ma_phim)
+    dinh_dang_co_the_co varchar(30),
+    CONSTRAINT pk_dinh_dang_co_the_co PRIMARY KEY (ma_phim, dinh_dang_co_the_co),
+    CONSTRAINT fk_dinh_dang_co_the_co_1 FOREIGN KEY (ma_phim)
         REFERENCES cinema.phim(ma_phim) ON UPDATE CASCADE ON DELETE NO ACTION
 );
-COMMENT ON TABLE cinema.phim_dinh_dang IS 'Định dạng phát hành của phim (thuộc tính đa trị, EERD v8).';
+COMMENT ON TABLE cinema.dinh_dang_co_the_co IS 'Định dạng phát hành của phim (thuộc tính đa trị, EERD v8).';
 
-CREATE TABLE cinema.suat_chieu_phu_de (
+CREATE TABLE cinema.phu_de (
     ma_suat varchar(20),
-    ngon_ngu_phu_de varchar(50),
-    CONSTRAINT pk_suat_chieu_phu_de PRIMARY KEY (ma_suat, ngon_ngu_phu_de),
-    CONSTRAINT fk_suat_chieu_phu_de_1 FOREIGN KEY (ma_suat)
+    phu_de varchar(50),
+    CONSTRAINT pk_phu_de PRIMARY KEY (ma_suat, phu_de),
+    CONSTRAINT fk_phu_de_1 FOREIGN KEY (ma_suat)
         REFERENCES cinema.suat_chieu(ma_suat) ON UPDATE CASCADE ON DELETE NO ACTION
 );
-COMMENT ON TABLE cinema.suat_chieu_phu_de IS 'Danh sách ngôn ngữ phụ đề của suất (thuộc tính đa trị).';
+COMMENT ON TABLE cinema.phu_de IS 'Danh sách ngôn ngữ phụ đề của suất (thuộc tính đa trị).';
 
-CREATE TABLE cinema.khuyen_mai_ap_dung_phim (
+CREATE TABLE cinema.ap_dung_phim (
     ma_khuyen_mai varchar(20),
     ma_phim varchar(20),
-    CONSTRAINT pk_khuyen_mai_ap_dung_phim PRIMARY KEY (ma_khuyen_mai, ma_phim),
-    CONSTRAINT fk_khuyen_mai_ap_dung_phim_1 FOREIGN KEY (ma_khuyen_mai)
+    CONSTRAINT pk_ap_dung_phim PRIMARY KEY (ma_khuyen_mai, ma_phim),
+    CONSTRAINT fk_ap_dung_phim_1 FOREIGN KEY (ma_khuyen_mai)
         REFERENCES cinema.khuyen_mai(ma_khuyen_mai) ON UPDATE CASCADE ON DELETE NO ACTION,
-    CONSTRAINT fk_khuyen_mai_ap_dung_phim_2 FOREIGN KEY (ma_phim)
+    CONSTRAINT fk_ap_dung_phim_2 FOREIGN KEY (ma_phim)
         REFERENCES cinema.phim(ma_phim) ON UPDATE CASCADE ON DELETE NO ACTION
 );
-COMMENT ON TABLE cinema.khuyen_mai_ap_dung_phim IS 'Danh sách giới hạn phim; không có dòng nghĩa là không giới hạn phim.';
+COMMENT ON TABLE cinema.ap_dung_phim IS 'Danh sách giới hạn phim; không có dòng nghĩa là không giới hạn phim.';
 
-CREATE TABLE cinema.khuyen_mai_ap_dung_chi_nhanh (
+CREATE TABLE cinema.ap_dung_chi_nhanh (
     ma_khuyen_mai varchar(20),
     ma_chi_nhanh varchar(20),
-    CONSTRAINT pk_khuyen_mai_ap_dung_chi_nhanh PRIMARY KEY (ma_khuyen_mai, ma_chi_nhanh),
-    CONSTRAINT fk_khuyen_mai_ap_dung_chi_nhanh_1 FOREIGN KEY (ma_khuyen_mai)
+    CONSTRAINT pk_ap_dung_chi_nhanh PRIMARY KEY (ma_khuyen_mai, ma_chi_nhanh),
+    CONSTRAINT fk_ap_dung_chi_nhanh_1 FOREIGN KEY (ma_khuyen_mai)
         REFERENCES cinema.khuyen_mai(ma_khuyen_mai) ON UPDATE CASCADE ON DELETE NO ACTION,
-    CONSTRAINT fk_khuyen_mai_ap_dung_chi_nhanh_2 FOREIGN KEY (ma_chi_nhanh)
+    CONSTRAINT fk_ap_dung_chi_nhanh_2 FOREIGN KEY (ma_chi_nhanh)
         REFERENCES cinema.chi_nhanh(ma_chi_nhanh) ON UPDATE CASCADE ON DELETE NO ACTION
 );
-COMMENT ON TABLE cinema.khuyen_mai_ap_dung_chi_nhanh IS 'Danh sách rạp được phép; chưa chọn rạp thì mã không áp dụng.';
+COMMENT ON TABLE cinema.ap_dung_chi_nhanh IS 'Danh sách rạp được phép; chưa chọn rạp thì mã không áp dụng.';
 
 CREATE TABLE cinema.lich_su_diem (
     ma_giao_dich_diem varchar(20),

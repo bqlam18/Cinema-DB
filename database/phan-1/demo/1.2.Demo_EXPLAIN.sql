@@ -3,7 +3,7 @@
 ANALYZE cinema.suat_chieu;
 ANALYZE cinema.don_hang;
 ANALYZE cinema.thanh_toan;
-ANALYZE cinema.khuyen_mai_ap_dung_chi_nhanh;
+ANALYZE cinema.ap_dung_chi_nhanh;
 
 -- I1: Lịch chiếu của một phim, một ngày.
 EXPLAIN (ANALYZE, BUFFERS)
@@ -28,7 +28,7 @@ WHERE trang_thai = 'THANH_CONG' AND thoi_diem_hoan IS NULL AND coalesce(so_tien_
 
 -- I4: Danh sách chiến dịch được cấp cho một chi nhánh.
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT ma_khuyen_mai FROM cinema.khuyen_mai_ap_dung_chi_nhanh
+SELECT ma_khuyen_mai FROM cinema.ap_dung_chi_nhanh
 WHERE ma_chi_nhanh = 'CN002' ORDER BY ma_khuyen_mai;
 
 -- I5: Số lượt đã dùng một mã đã chọn.

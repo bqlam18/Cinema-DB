@@ -29,7 +29,7 @@ BEGIN
     tien_san_pham := 0;
     FOR r_ghe IN
         SELECT dg.don_gia_ve, dg.trang_thai, dg.thoi_diem_giu, dg.han_giu
-        FROM cinema.dat_ghe AS dg WHERE dg.ma_don = v_don.ma_don ORDER BY dg.so_dong
+        FROM cinema.dat_ghe AS dg WHERE dg.ma_don = v_don.ma_don ORDER BY dg.so_thu_tu
     LOOP
         IF v_don.trang_thai = 'DA_XAC_NHAN' AND r_ghe.trang_thai = 'DA_CHOT' THEN
             tien_ve := tien_ve + r_ghe.don_gia_ve;

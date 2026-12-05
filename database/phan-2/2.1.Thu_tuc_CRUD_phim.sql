@@ -153,8 +153,8 @@ BEGIN
        OR EXISTS (SELECT 1 FROM cinema.danh_gia WHERE ma_phim = btrim(p_ma_phim)) THEN
         RAISE EXCEPTION USING ERRCODE = '23503', MESSAGE = 'Phim có suất chiếu hoặc đánh giá. Có thể chuyển sang ngừng chiếu.';
     END IF;
-    IF EXISTS (SELECT 1 FROM cinema.phim_dinh_dang WHERE ma_phim = btrim(p_ma_phim))
-       OR EXISTS (SELECT 1 FROM cinema.khuyen_mai_ap_dung_phim WHERE ma_phim = btrim(p_ma_phim)) THEN
+    IF EXISTS (SELECT 1 FROM cinema.dinh_dang_co_the_co WHERE ma_phim = btrim(p_ma_phim))
+       OR EXISTS (SELECT 1 FROM cinema.ap_dung_phim WHERE ma_phim = btrim(p_ma_phim)) THEN
         RAISE EXCEPTION USING ERRCODE = '23503', MESSAGE = 'Phim đang được gắn định dạng hoặc khuyến mãi. Có thể chuyển sang ngừng chiếu.';
     END IF;
     BEGIN

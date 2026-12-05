@@ -83,9 +83,9 @@ def order_summary(conn: Connection, order: dict):
         status = "HET_HAN"
 
     seats = conn.execute("""
-        SELECT d.so_dong AS "soDong", d.so_ghe AS "soGhe", g.loai_ghe AS "loaiGhe", d.don_gia_ve AS "donGiaVe"
+        SELECT d.so_thu_tu AS "soDong", d.so_ghe AS "soGhe", g.loai_ghe AS "loaiGhe", d.don_gia_ve AS "donGiaVe"
         FROM cinema.dat_ghe d JOIN cinema.ghe g USING (ma_phong, so_ghe)
-        WHERE d.ma_don = %s AND d.trang_thai <> 'DA_GIAI_PHONG' ORDER BY d.so_dong
+        WHERE d.ma_don = %s AND d.trang_thai <> 'DA_GIAI_PHONG' ORDER BY d.so_thu_tu
     """, (order_id,)).fetchall()
     products = conn.execute("""
         SELECT g.ma_san_pham AS "maSanPham", s.ten_san_pham AS "tenSanPham", g.so_luong AS "soLuong",
@@ -110,8 +110,8 @@ def order_summary(conn: Connection, order: dict):
         """, (order_id,)).fetchone()
         tickets = conn.execute("""
             SELECT v.ma_ve AS "maVe", v.ma_qr AS "maQr", d.so_ghe AS "soGhe"
-            FROM cinema.ve v JOIN cinema.dat_ghe d USING (ma_don, so_dong)
-            WHERE v.ma_don = %s AND v.trang_thai <> 'DA_HUY' ORDER BY v.so_dong
+            FROM cinema.ve v JOIN cinema.dat_ghe d USING (ma_don, so_thu_tu)
+            WHERE v.ma_don = %s AND v.trang_thai <> 'DA_HUY' ORDER BY v.so_thu_tu
         """, (order_id,)).fetchall()
         gift = conn.execute("""
             SELECT s.ma_san_pham AS "maSanPham", s.ten_san_pham AS "tenSanPham",
@@ -170,7 +170,7 @@ def create_order(body: OrderCreate, request: Request, response: Response):
         with conn.cursor() as cur:
             if prices:
                 cur.executemany("""
-                    INSERT INTO cinema.dat_ghe (ma_don, so_dong, thoi_diem_giu, han_giu, don_gia_ve,
+                    INSERT INTO cinema.dat_ghe (ma_don, so_thu_tu, thoi_diem_giu, han_giu, don_gia_ve,
                                                trang_thai, ma_phong, so_ghe, ma_gia, ma_suat)
                     VALUES (%s,%s,%s,%s,%s,'DANG_GIU',%s,%s,%s,%s)
                 """, [(order_id, index, now, deadline, price["don_gia"], show["ma_phong"],
@@ -212,10 +212,10 @@ def check_promotion(ma_don: Id, body: PromotionCheck, request: Request):
 
 def lock_held_seats(conn: Connection, order_id: str):
     return conn.execute("""
-        SELECT dg.so_dong, dg.ma_phong, dg.ma_suat, dg.trang_thai, dg.thoi_diem_giu, dg.han_giu, g.tinh_trang_vat_ly
+        SELECT dg.so_thu_tu, dg.ma_phong, dg.ma_suat, dg.trang_thai, dg.thoi_diem_giu, dg.han_giu, g.tinh_trang_vat_ly
         FROM cinema.dat_ghe dg JOIN cinema.ghe g USING (ma_phong, so_ghe)
         WHERE dg.ma_don = %s AND dg.trang_thai <> 'DA_GIAI_PHONG'
-        ORDER BY dg.so_dong FOR UPDATE OF dg FOR SHARE OF g
+        ORDER BY dg.so_thu_tu FOR UPDATE OF dg FOR SHARE OF g
     """, (order_id,)).fetchall()
 
 
@@ -311,7 +311,7 @@ def confirm_order(ma_don: Id, body: ConfirmOrder, request: Request):
                 """, [(count, order["ma_chi_nhanh"], product) for product, count in sorted(counts.items())])
             if held:
                 cur.executemany("""
-                    INSERT INTO cinema.ve (ma_ve, ma_qr, thoi_diem_phat_hanh, trang_thai, ma_don, so_dong)
+                    INSERT INTO cinema.ve (ma_ve, ma_qr, thoi_diem_phat_hanh, trang_thai, ma_don, so_thu_tu)
                     VALUES (%s,%s,%s,'CHUA_SU_DUNG',%s,%s)
-                """, [(new_id("VE"), "CINE09-" + secrets.token_urlsafe(24), now, ma_don, row["so_dong"]) for row in held])
+                """, [(new_id("VE"), "CINE09-" + secrets.token_urlsafe(24), now, ma_don, row["so_thu_tu"]) for row in held])
         return order_summary(conn, owned(conn, ma_don, customer))

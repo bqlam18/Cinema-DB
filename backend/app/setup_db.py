@@ -33,13 +33,18 @@ def install(conn) -> None:
     with conn.transaction():
         layout = conn.execute("""
             SELECT to_regnamespace('cinema') IS NOT NULL AS has_schema,
-                   to_regclass('cinema.v_luot_khuyen_mai') IS NOT NULL AS has_constraints
+                   to_regclass('cinema.v_luot_khuyen_mai') IS NOT NULL AS has_constraints,
+                   to_regclass('cinema.phim_dinh_dang') IS NOT NULL AS needs_eerd_rename
         """).fetchone()
         if not layout["has_schema"]:
             run_sql(conn, PART_ONE / "1.1.a.Create_table.sql")
+        if layout["needs_eerd_rename"]:
+            run_sql(conn, PART_ONE / "1.1.a.Nang_cap_ten_EERD.sql")
         if not layout["has_constraints"]:
             run_sql(conn, PART_ONE / "1.1.b.Rang_buoc.sql")
         run_sql(conn, PART_ONE / "1.1.b.08.Check_soat_ve.sql")
+        if layout["needs_eerd_rename"]:
+            install_part_two(conn)
     state = conn.execute("""
         SELECT (SELECT count(*) FROM cinema.phim) AS films,
                (SELECT count(*) FROM cinema.chi_nhanh) AS branches,
@@ -51,8 +56,8 @@ def install(conn) -> None:
         raise SystemExit("Database đang nạp dở dữ liệu mẫu. Kiểm tra schema cinema trước khi chạy lại.")
 
     run_sql(conn, PART_ONE / "1.2.Chi_muc.sql")
-    run_sql(conn, SUPPORT / "kiem_tra_khuyen_mai.sql")
-    install_part_two(conn)
+    if not layout["needs_eerd_rename"]:
+        install_part_two(conn)
     conn.execute("CREATE SCHEMA IF NOT EXISTS cinema_web")
     conn.execute("CREATE TABLE IF NOT EXISTS cinema_web.migrations (file text PRIMARY KEY)")
     for migration in sorted((DATABASE / "migrations").glob("*.sql")):
@@ -63,6 +68,7 @@ def install(conn) -> None:
 
 def install_part_two(conn) -> None:
     with conn.transaction():
+        run_sql(conn, SUPPORT / "kiem_tra_khuyen_mai.sql")
         run_sql(conn, SUPPORT / "kiem_tra_phien_ban.sql")
         for filename in ("2.1.Thu_tuc_CRUD_phim.sql", "2.2.Trigger.sql", "2.3.Thu_tuc_thong_ke.sql", "2.4.Ham.sql"):
             run_sql(conn, PART_TWO / filename)

@@ -102,8 +102,8 @@ BEGIN
         IF NEW IS NOT DISTINCT FROM OLD THEN
             RETURN NEW;
         END IF;
-        IF (NEW.ma_don, NEW.so_dong, NEW.ma_suat, NEW.ma_phong, NEW.so_ghe)
-           IS DISTINCT FROM (OLD.ma_don, OLD.so_dong, OLD.ma_suat, OLD.ma_phong, OLD.so_ghe) THEN
+        IF (NEW.ma_don, NEW.so_thu_tu, NEW.ma_suat, NEW.ma_phong, NEW.so_ghe)
+           IS DISTINCT FROM (OLD.ma_don, OLD.so_thu_tu, OLD.ma_suat, OLD.ma_phong, OLD.so_ghe) THEN
             RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Không đổi định danh, suất hoặc vị trí của dòng đặt ghế.';
         END IF;
         IF OLD.trang_thai = 'DA_GIAI_PHONG'

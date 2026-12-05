@@ -36,13 +36,13 @@ BEGIN
     EXCEPTION WHEN foreign_key_violation THEN RAISE NOTICE 'Đạt 23503: %', SQLERRM;
     END;
     CALL cinema.sp_them_phim('PHDEMORM', 'Phim có liên kết', 100, '2026-11-01', '2026-12-31');
-    INSERT INTO cinema.phim_dinh_dang VALUES ('PHDEMORM', '2D');
+    INSERT INTO cinema.dinh_dang_co_the_co VALUES ('PHDEMORM', '2D');
     BEGIN
         CALL cinema.sp_xoa_phim('PHDEMORM');
         RAISE EXCEPTION 'Ca xóa phim còn định dạng chưa bị từ chối';
     EXCEPTION WHEN foreign_key_violation THEN RAISE NOTICE 'Đạt 23503: %', SQLERRM;
     END;
-    IF NOT EXISTS (SELECT 1 FROM cinema.phim_dinh_dang WHERE ma_phim = 'PHDEMORM') THEN
+    IF NOT EXISTS (SELECT 1 FROM cinema.dinh_dang_co_the_co WHERE ma_phim = 'PHDEMORM') THEN
         RAISE EXCEPTION 'Thủ tục đã làm mất liên kết định dạng';
     END IF;
 END;

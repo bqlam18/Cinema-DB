@@ -41,7 +41,7 @@ ALTER TABLE cinema.don_hang
     ),
     ADD CONSTRAINT ck_don_hang_tien_giam CHECK (tien_giam_ap_dung >= 0);
 ALTER TABLE cinema.dat_ghe
-    ADD CONSTRAINT ck_dat_ghe_so_dong CHECK (so_dong > 0),
+    ADD CONSTRAINT ck_dat_ghe_so_thu_tu CHECK (so_thu_tu > 0),
     ADD CONSTRAINT ck_dat_ghe_han_giu CHECK (
         han_giu >= thoi_diem_giu AND han_giu <= thoi_diem_giu + interval '5 minutes'
     ),
@@ -74,7 +74,7 @@ ALTER TABLE cinema.lich_su_diem
 ALTER TABLE cinema.suat_chieu
     ADD CONSTRAINT uq_suat_chieu_suat_phong UNIQUE (ma_suat, ma_phong),
     ADD CONSTRAINT fk_suat_chieu_dinh_dang_phim FOREIGN KEY (ma_phim, dinh_dang)
-        REFERENCES cinema.phim_dinh_dang(ma_phim, dinh_dang) ON UPDATE CASCADE ON DELETE NO ACTION,
+        REFERENCES cinema.dinh_dang_co_the_co(ma_phim, dinh_dang_co_the_co) ON UPDATE CASCADE ON DELETE NO ACTION,
     ADD CONSTRAINT fk_suat_chieu_dinh_dang_phong FOREIGN KEY (ma_phong, dinh_dang)
         REFERENCES cinema.dinh_dang_ho_tro(ma_phong, dinh_dang_ho_tro) ON UPDATE CASCADE ON DELETE NO ACTION;
 ALTER TABLE cinema.don_hang

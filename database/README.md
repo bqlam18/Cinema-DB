@@ -1,6 +1,6 @@
 # SQL CineL09 Nhóm 8
 
-Bộ SQL đánh số theo mẫu báo cáo BTL2. Phần 1 dùng schema, ràng buộc và dữ liệu mẫu v8. Phần 2 tích hợp thủ tục Hậu v2, hai trigger của Kỳ và hai hàm của Trang.
+Bộ SQL đánh số theo mẫu báo cáo BTL2. Phần 1 dùng tên theo `EERD_V8`, ràng buộc của CineL09 và dữ liệu mẫu mở rộng từ Trang. Phần 2 tích hợp thủ tục Hậu v2, hai trigger của Kỳ và hai hàm của Trang.
 
 ## Phần 1
 
@@ -9,7 +9,7 @@ Bộ SQL đánh số theo mẫu báo cáo BTL2. Phần 1 dùng schema, ràng bu�
 | 1.1.a | [Tạo bảng](phan-1/1.1.a.Create_table.sql) | Tạo schema `cinema` và 35 bảng cùng khóa chính, khóa ngoại. |
 | 1.1.b | [Ràng buộc](phan-1/1.1.b.Rang_buoc.sql) | Thêm CHECK, ràng buộc chống trùng giờ và ghế, cùng hai view hỗ trợ. |
 | 1.1.b | [CHECK 08 của Trang](phan-1/1.1.b.08.Check_soat_ve.sql) | Vé đã sử dụng cần thời điểm soát, vé chưa sử dụng để trống. Thời điểm soát phải từ lúc phát hành trở đi. |
-| 1.1 | [Dữ liệu mẫu](phan-1/1.1.Du_lieu_mau.sql) | Nạp phim, chi nhánh, suất chiếu, đơn hàng và giao dịch mẫu. [Kiểm tra dữ liệu và CHECK](phan-1/demo/1.1.Demo_Rang_buoc_va_du_lieu.sql) |
+| 1.1 | [Dữ liệu mẫu](phan-1/1.1.Du_lieu_mau.sql) | Nạp các ca tháng 11 và dữ liệu mở rộng của Trang, gồm phim 2D/3D, đơn tại quầy và online, giữ ghế, thanh toán lại và hoàn tiền. [Kiểm tra dữ liệu và CHECK](phan-1/demo/1.1.Demo_Rang_buoc_va_du_lieu.sql) |
 | 1.2 | [Năm chỉ mục](phan-1/1.2.Chi_muc.sql) | So sánh kế hoạch thực thi trên cùng dữ liệu. [EXPLAIN](phan-1/demo/1.2.Demo_EXPLAIN.sql) |
 
 ### 1.3 Truy vấn theo thành viên
@@ -17,7 +17,7 @@ Bộ SQL đánh số theo mẫu báo cáo BTL2. Phần 1 dùng schema, ràng bu�
 | Thành viên | File SQL | Nội dung |
 |---|---|---|
 | Trang | [1.3.Truy_van_Trang.sql](phan-1/1.3.Truy_van_Trang.sql) | Hai câu lọc lịch chiếu và đơn đã thanh toán, cùng câu tìm khách có chi tiêu cao hơn bình quân. |
-| Hậu | [1.3.Truy_van_Hau.sql](phan-1/1.3.Truy_van_Hau.sql) | Vé và tiền vé theo phim, khoản thu theo chi nhánh. Hai câu gom nhóm tách từ `SELECT` của thủ tục v2. |
+| Hậu | [1.3.Truy_van_Hau.sql](phan-1/1.3.Truy_van_Hau.sql) | Vé và tiền vé theo phim, khoản thu theo chi nhánh tháng 12/2026. Hai câu gom nhóm tách từ `SELECT` của thủ tục v2. |
 | Lâm | [1.3.Truy_van.sql](phan-1/1.3.Truy_van.sql) | Câu 5 tìm chi nhánh thu cao hơn bình quân bằng `SUM` và `AVG` lồng. Câu 1–4 là ví dụ tham khảo. |
 | Kỳ | [1.3.Truy_van_Ky.sql](phan-1/1.3.Truy_van_Ky.sql) | Lịch sử đơn của `TK001` và khuyến mãi đang hiệu lực. Để demo câu khuyến mãi, dùng mốc 12:00 ngày 16/11/2026 theo chú thích trong file. |
 
@@ -32,7 +32,7 @@ Năm câu đáp ứng các dạng của mẫu báo cáo gồm hai câu đầu c�
 | 2.1 | [Thủ tục thêm, sửa, xóa phim của Hậu v2](phan-2/2.1.Thu_tuc_CRUD_phim.sql) | Đổi thời lượng phim, thử cách ghi `NULL` và kiểm tra từ chối xóa phim còn liên kết. [Demo CRUD](phan-2/demo/2.1.Demo_Thu_tuc_CRUD.sql) |
 | 2.2.a | [Trigger kiểm tra suất chiếu của Kỳ](phan-2/2.2.Trigger.sql) | Thử kỳ chiếu, định dạng, bảo vệ lịch sử và khoảng vệ sinh 15 phút. [Demo suất chiếu](phan-2/demo/2.2.a.Demo_Trigger_lich_su.sql) |
 | 2.2.b | [Trigger kiểm tra đặt ghế của Kỳ](phan-2/2.2.Trigger.sql) | Trigger kiểm tra giữ và chốt ghế. Khi giải phóng ghế hết hạn của `DHV801`, ghế thành `DA_GIAI_PHONG` và đơn thành `HET_HAN`. [Demo đặt ghế](phan-2/demo/2.2.b.Demo_Trigger_dat_ghe.sql) |
-| 2.3 | [Thủ tục thống kê của Hậu v2](phan-2/2.3.Thu_tuc_thong_ke.sql) | Tháng 11/2026 có 2 vé, tiền vé trước ưu đãi 180.000 ₫ và khoản thu 239.000 ₫ từ 2 giao dịch. Đổi ngưỡng để xem xếp loại thay đổi trong Messages. [Demo thống kê](phan-2/demo/2.3.Demo_Thu_tuc_thong_ke.sql) |
+| 2.3 | [Thủ tục thống kê của Hậu v2](phan-2/2.3.Thu_tuc_thong_ke.sql) | Dữ liệu mẫu tháng 11/2026 có 2 vé và thực thu 239.000 ₫. Với bộ mở rộng, tháng 12 có 7 vé, tiền vé trước ưu đãi 730.000 ₫ và thực thu 885.000 ₫ từ 5 giao dịch. [Demo thống kê](phan-2/demo/2.3.Demo_Thu_tuc_thong_ke.sql) |
 | 2.4 | [Hàm tính tổng tiền đơn và sơ đồ ghế](phan-2/2.4.Ham.sql) | Tổng của `DH001` còn 189.000 ₫. Ghế A1 của `SC004` chuyển từ `DANG_GIU` lúc 16:02 sang `TRONG` lúc 16:05 ngày 09/11/2026. [Demo hàm](phan-2/demo/2.4.Demo_Ham.sql) |
 
 ## Cài và demo trong pgAdmin
@@ -42,13 +42,25 @@ Năm câu đáp ứng các dạng của mẫu báo cáo gồm hai câu đầu c�
 3. Cài lần lượt **2.1 → 2.2 → 2.3 → 2.4**. Dữ liệu mẫu được nạp trước 2.2 để giữ đúng trạng thái của các suất lịch sử.
 4. Trên `cinel09_demo` đã cài sẵn, mở trực tiếp file 1.3 hoặc một file demo ở trên. Chọn từng câu `SELECT` rồi nhấn **F5** để xem kết quả trong **Data Output**. Chạy trọn từng file demo Phần 2 để `ROLLBACK` hoàn tác các dòng thử và xem các ca lỗi dự kiến ở **Messages**.
 
-Khi nâng cấp database đã cài bản tích hợp, chạy kiểm tra chữ ký rồi cài lại **2.1 → 2.2 → 2.3**. Sau đó chạy backend bản mới cùng SQL đã cập nhật. File 2.2 thay hai trigger cũ. Ràng buộc `EXCLUDE` của mục 1.1.b xử lý trùng lịch và trùng ghế kể cả khi có nhiều giao dịch đồng thời.
+Khi nâng cấp database đã cài bản tích hợp, dùng `app.manage install`. Lệnh dùng `ALTER TABLE` để đổi tên và cài lại các routine trong cùng giao dịch. Khởi động lại backend sau khi đổi tên để API dùng đúng schema. File dữ liệu mẫu mở rộng được nạp khi cài trên database trống. [SQL đổi tên](phan-1/1.1.a.Nang_cap_ten_EERD.sql)
 
 Với database đã cài Phần 1, chạy riêng file CHECK 08 trong **Query Tool** để áp dụng ràng buộc cho bảng vé hiện có.
 
-`app.manage install` chạy thứ tự trên và cài thêm các migration, lịch chiếu demo cho web. `app.manage verify` chạy các truy vấn và kịch bản kiểm tra. [Cách chạy web và kết nối pgAdmin](../README.md)
+`app.manage install` cũng cài các migration và lịch chiếu demo cho web. `app.manage verify` chạy các truy vấn và kịch bản kiểm tra. [Cách chạy web và kết nối pgAdmin](../README.md)
 
 Các tài liệu và script mẫu của bản v8 ban đầu được lưu để đối chiếu chữ ký và quyết định thiết kế. [Tham chiếu v8](tham-chieu-v8/HUONG_DAN_V8.md)
+
+## Tên SQL theo EERD
+
+| Nhãn trên tab `EERD_V8` | Tên SQL |
+|---|---|
+| Số thứ tự của Đặt ghế | `dat_ghe.so_thu_tu` và cột tham chiếu `ve.so_thu_tu` |
+| Định dạng có thể có của Phim | `dinh_dang_co_the_co` |
+| Phụ đề của Suất chiếu | `phu_de` |
+| Áp dụng phim | `ap_dung_phim` |
+| Áp dụng chi nhánh | `ap_dung_chi_nhanh` |
+
+`dat_ghe.ma_suat` hỗ trợ khóa ghép và ràng buộc `EXCLUDE` để chặn giữ trùng ghế trong cùng suất, kể cả khi hai giao dịch đặt cùng lúc.
 
 ## Tham số dùng khi nối backend
 

@@ -26,13 +26,16 @@ WITH lich AS (
     FROM cinema.phong_chieu r
     JOIN cinema.chi_nhanh cn USING (ma_chi_nhanh)
     CROSS JOIN generate_series(0,7) n
-    CROSS JOIN (VALUES (1::text,'PH001',TIME '20:15'), (2::text,'PH002',TIME '16:30'),
-                       (3::text,'PH003',TIME '12:45')) AS slot(stt, ma_phim, gio)
+    CROSS JOIN (VALUES ('1','PH001',TIME '20:15'), ('2','PH002',TIME '16:30'),
+                       ('3','PH003',TIME '12:45'), ('4','PH004',TIME '08:30'),
+                       ('5','PH005',TIME '22:45')) AS slot(stt, ma_phim, gio)
     JOIN cinema.phim p ON p.ma_phim = slot.ma_phim
-    JOIN cinema.phim_dinh_dang f ON f.ma_phim = p.ma_phim AND f.dinh_dang = '2D'
+    JOIN cinema.dinh_dang_co_the_co f ON f.ma_phim = p.ma_phim AND f.dinh_dang_co_the_co = '2D'
     WHERE r.ma_phong IN ('PCW001','PCW002','PCW003') AND cn.trang_thai = 'HOAT_DONG'
       AND r.trang_thai = 'HOAT_DONG' AND p.trang_thai = 'DANG_CHIEU'
       AND CURRENT_DATE + n BETWEEN p.ngay_bat_dau_duoc_chieu AND p.ngay_ket_thuc_duoc_chieu
+      AND (CURRENT_DATE + n) + slot.gio + make_interval(mins => p.thoi_luong_phut)
+          <= (p.ngay_ket_thuc_duoc_chieu + 1)::timestamp
 )
 INSERT INTO cinema.suat_chieu (ma_suat, thoi_diem_bat_dau, thoi_luong_ap_dung, dinh_dang, trang_thai, ma_phim, ma_phong)
 SELECT ma_suat, bat_dau, thoi_luong_phut, '2D', 'DA_LEN_LICH', ma_phim, ma_phong
@@ -40,7 +43,7 @@ FROM lich WHERE bat_dau > statement_timestamp() + interval '5 minutes'
 ORDER BY bat_dau, ma_suat
 ON CONFLICT DO NOTHING;
 
-INSERT INTO cinema.suat_chieu_phu_de (ma_suat, ngon_ngu_phu_de)
+INSERT INTO cinema.phu_de (ma_suat, phu_de)
 SELECT ma_suat, 'Tiếng Việt' FROM cinema.suat_chieu
 WHERE ma_phim = 'PH002' AND ma_suat LIKE 'SW%' AND thoi_diem_bat_dau > statement_timestamp()
 ON CONFLICT DO NOTHING;
@@ -73,7 +76,7 @@ VALUES ('KMWEB01','WEBGIAM10','Voucher demo giảm 10%', CURRENT_DATE, CURRENT_D
 ON CONFLICT (ma_khuyen_mai) DO UPDATE SET ket_thuc = greatest(cinema.khuyen_mai.ket_thuc, excluded.ket_thuc);
 INSERT INTO cinema.voucher VALUES ('KMWEB01','PHAN_TRAM',10,50000) ON CONFLICT DO NOTHING;
 INSERT INTO cinema.coupon VALUES ('KMWEB02',1,'SP002') ON CONFLICT DO NOTHING;
-INSERT INTO cinema.khuyen_mai_ap_dung_chi_nhanh VALUES ('KMWEB01','CN001'), ('KMWEB02','CN002') ON CONFLICT DO NOTHING;
-INSERT INTO cinema.khuyen_mai_ap_dung_phim VALUES ('KMWEB01','PH001') ON CONFLICT DO NOTHING;
+INSERT INTO cinema.ap_dung_chi_nhanh VALUES ('KMWEB01','CN001'), ('KMWEB02','CN002') ON CONFLICT DO NOTHING;
+INSERT INTO cinema.ap_dung_phim VALUES ('KMWEB01','PH001') ON CONFLICT DO NOTHING;
 
 COMMIT;

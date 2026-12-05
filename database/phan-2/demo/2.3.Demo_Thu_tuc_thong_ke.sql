@@ -13,6 +13,10 @@ CALL cinema.sp_thong_ke_doanh_thu_chi_nhanh('2026-11-01', '2026-11-30', 0, 'HOAT
     p_nguong_doanh_thu_tot => 200000);
 CALL cinema.sp_thong_ke_doanh_thu_chi_nhanh('2026-11-01', '2026-11-30', 0, 'HOAT_DONG', 'CN003', NULL, NULL, NULL);
 
+-- Tháng 12 với dữ liệu Trang đã nạp. Kỳ vọng 7 vé và 885.000 đồng thực thu.
+CALL cinema.sp_thong_ke_doanh_thu_phim('2026-12-01', '2026-12-31', 1, NULL, NULL, NULL);
+CALL cinema.sp_thong_ke_doanh_thu_chi_nhanh('2026-12-01', '2026-12-31', 0, 'HOAT_DONG', NULL, NULL, NULL, NULL);
+
 DO $$
 DECLARE
     v_so_don integer;
