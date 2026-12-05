@@ -283,10 +283,22 @@ def confirm_order(ma_don: Id, body: ConfirmOrder, request: Request):
                                            ma_giao_dich_ngoai, trang_thai, ma_don)
             VALUES (%s,'DEMO',%s,%s,%s,%s,'THANH_CONG',%s)
         """, (payment, amount, now, now, f"WEB-{payment}", ma_don))
-        conn.execute("UPDATE cinema.dat_ghe SET trang_thai='DA_CHOT' WHERE ma_don=%s AND trang_thai='DANG_GIU'", (ma_don,))
         conn.execute("""
             UPDATE cinema.don_hang SET trang_thai='DA_XAC_NHAN', tien_giam_ap_dung=%s, ma_khuyen_mai=%s WHERE ma_don=%s
         """, (discount, review["ma_khuyen_mai"] if review else None, ma_don))
+        if held:
+            conn.execute("UPDATE cinema.dat_ghe SET trang_thai='DA_CHOT' WHERE ma_don=%s AND trang_thai='DANG_GIU'", (ma_don,))
+        points = int(amount // 10_000)
+        if points:
+            conn.execute("""
+                INSERT INTO cinema.lich_su_diem
+                    (ma_giao_dich_diem, ma_the, ma_don, loai_giao_dich, thoi_diem, so_diem_thay_doi)
+                SELECT %s, ma_the, %s, 'TICH_DIEM', %s, %s
+                FROM cinema.the_thanh_vien
+                WHERE ma_tai_khoan_khach_hang = %s AND trang_thai = 'HOAT_DONG'
+                  AND ngay_cap <= (%s::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                ON CONFLICT (ma_don, loai_giao_dich) DO NOTHING
+            """, (new_id("LD"), ma_don, now, points, customer, now))
         conn.execute("""
             INSERT INTO cinema_web.xac_nhan_don (ma_don, idempotency_key, ma_nhap, ma_qua_tang, so_luong_qua_tang)
             VALUES (%s,%s,%s,%s,%s)

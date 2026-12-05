@@ -45,7 +45,7 @@ Bản tích hợp dùng PostgreSQL 18.6 trong Docker, tại `127.0.0.1:55432`. S
 | Màn hình | Thao tác và đầu vào | API | Đối tượng SQL bản nhóm |
 |---|---|---|---|
 | `/quan-tri/phim` | Nhân viên tìm theo tên/mã, nhập tên, thời lượng, kỳ chiếu và trạng thái. Bảng hiển thị phim đã lưu. | `GET /admin/movies`, `POST /admin/movies`, `PATCH/DELETE /admin/movies/{maPhim}` | `SELECT` trên `cinema.phim`. Thay đổi gọi `CALL cinema.sp_them_phim`, `CALL cinema.sp_cap_nhat_phim`, `CALL cinema.sp_xoa_phim`. |
-| `/quan-tri/suat-chieu` | Nhân viên lọc rạp, phòng và ngày. Form chọn phim, phòng, giờ, thời lượng, định dạng, lồng tiếng, phụ đề và trạng thái. | `GET/POST /admin/showtimes`, `PATCH/DELETE /admin/showtimes/{maSuat}` | DML trên `cinema.suat_chieu` và bảng phụ đề trong cùng giao dịch. `trg_suat_chieu_bao_ve_lich_su` từ chối sửa/xóa lịch sử với `P2001`. `ex_suat_chieu_phong_khoang` loại trừ lịch trùng với `23P01`. |
+| `/quan-tri/suat-chieu` | Nhân viên lọc rạp, phòng và ngày. Form chọn phim, phòng, giờ, thời lượng, định dạng, lồng tiếng, phụ đề và trạng thái. | `GET/POST /admin/showtimes`, `PATCH/DELETE /admin/showtimes/{maSuat}` | DML trên `cinema.suat_chieu` và bảng phụ đề trong cùng giao dịch. `trg_kiem_tra_suat_chieu` kiểm tra kỳ chiếu, định dạng và từ chối sửa/xóa lịch sử với `P2001`. `ex_suat_chieu_phong_khoang` loại trừ lịch trùng với `23P01`. |
 | `/quan-tri/thong-ke` | Nhân viên nhập từ ngày, đến hết ngày và chi nhánh tùy chọn. Bảng hiển thị khoản thu thành công chưa hoàn, số giao dịch và mức bình quân khi xem toàn hệ thống. | `GET /admin/reports/revenue?tuNgay=...&denNgay=...&maChiNhanh=...` | `CALL cinema.sp_thong_ke_doanh_thu_chi_nhanh(tu_ngay, den_ngay, 0, 'HOAT_DONG', ma_chi_nhanh_hoac_null, NULL, NULL, NULL)`. Đọc cột OUT `ket_qua` kiểu JSONB. |
 
 Các đường API có tiền tố `/api/v1`.
@@ -155,7 +155,7 @@ CALL cinema.sp_thong_ke_doanh_thu_chi_nhanh(
 | `POST /orders/{maDon}/confirm` | Nhận `phuongThuc=DEMO`, `idempotencyKey` và `maNhap` tùy chọn. API lấy tổng qua `fn_tinh_tong_tien_don` của Trang và trả `Order` sau xác nhận. |
 | `GET /admin/promotions` | Liệt kê mã, loại, thời gian và phạm vi, dùng `{items,total}`. |
 
-Trong chế độ API, lỗi có dạng `{error:{code,message,fields?}}`. `fields` dùng tên DTO. Xóa thành công trả HTTP 204. Kiểm tra ưu đãi ngoài phạm vi trả `hopLe=false` để hiện cạnh ô nhập. Backend đọc cookie phiên để xác thực quyền quản trị và chủ đơn. Khi xác nhận, backend khóa đơn, kiểm tra lại ghế, khuyến mãi và tồn kho rồi ghi thanh toán, chốt ghế, trừ tồn và phát vé trong cùng giao dịch. Việc cập nhật `don_hang` kích hoạt `trg_don_hang_ghi_diem`.
+Trong chế độ API, lỗi có dạng `{error:{code,message,fields?}}`. `fields` dùng tên DTO. Xóa thành công trả HTTP 204. Kiểm tra ưu đãi ngoài phạm vi trả `hopLe=false` để hiện cạnh ô nhập. Backend đọc cookie phiên để xác thực quyền quản trị và chủ đơn. Khi thanh toán, backend khóa đơn, kiểm tra lại ghế, ưu đãi và tồn kho, rồi ghi thanh toán và xác nhận đơn trước khi chốt ghế. Trigger `trg_kiem_tra_dat_ghe` kiểm tra đơn và thanh toán trong hạn giữ ghế. Tích điểm cho thẻ hợp lệ, trừ tồn và phát vé diễn ra trong cùng giao dịch. Thao tác hoàn tiền bằng SQL cần xử lý thu hồi điểm cùng giao dịch.
 
 ### Đối chiếu vé phát hành
 
@@ -176,7 +176,7 @@ Kết quả gồm đơn `DA_XAC_NHAN`, thanh toán `THANH_CONG`, ghế `DA_CHOT`
 
 ## Kết quả chạy SQL và kiểm thử
 
-Trên PostgreSQL 18.6, demo 1.1 xác nhận 35 bảng nghiệp vụ và các ca khuyến mãi. Các file demo 2.1–2.4 chạy thủ tục, hàm và trigger, sau đó rollback dữ liệu thử. File `1.3.Truy_van.sql` đã trả lần lượt 2, 3, 2, 2 và 1 dòng khi kiểm tra trên DB tích hợp. Hai câu truy vấn của Trang trả lần lượt 3 và 2 dòng. [Danh mục truy vấn và demo](../database/README.md)
+Trên PostgreSQL 18.6, demo 1.1 xác nhận 35 bảng nghiệp vụ và các ca khuyến mãi. Các file demo 2.1–2.4 chạy thủ tục, hàm và trigger, sau đó rollback dữ liệu thử. Bộ truy vấn 1.3 chạy được cho cả bốn thành viên. Tại mốc 12:00 ngày 16/11/2026, truy vấn của Kỳ trả 6 khuyến mãi có hiệu lực theo thời gian và trạng thái. Hai truy vấn gom nhóm của Hậu cho 2 vé với tiền vé 180.000 ₫ và khoản thu theo chi nhánh cộng lại là 239.000 ₫. [Danh mục truy vấn và demo](../database/README.md)
 
 Phép đo chỉ mục thực hiện trong database `cinema_v8_benchmark`. Sau khi cài bảng và dữ liệu mẫu 1.1, nạp dữ liệu đo 1.2, chạy EXPLAIN, cài chỉ mục rồi chạy lại EXPLAIN trên cùng dữ liệu. Các giá trị dưới đây là số block dùng chung ghi trong `EXPLAIN (ANALYZE, BUFFERS)` ở một lượt đo. [Thứ tự chạy các file đo](../database/README.md#phần-1)
 
@@ -204,4 +204,4 @@ Khôi phục dữ liệu và mở các đơn khi mốc demo còn trước 16:05.
 
 Ảnh được chụp từ ứng dụng chạy với mock. [Trang chủ](anh/p3_01_trang_chu.png) · [Voucher hợp lệ](anh/p3_05_ma_hop_le.png) · [Mã sai chi nhánh](anh/p3_06_ma_sai_chi_nhanh.png)
 
-Schema, dữ liệu mẫu và quy tắc trigger lấy từ bộ PostgreSQL v8. Thủ tục của Hậu và hàm của Trang nằm trong [các script Phần 2](../database/README.md#phần-2). EERD dùng tab `EERD_V8` của tệp Draw.io bàn giao. Cách trình bày phần 3 dựa trên mẫu báo cáo BTL2 cập nhật 10/11/2026.
+Schema và dữ liệu mẫu dựa trên bộ PostgreSQL v8. [Các script Phần 2](../database/README.md#phần-2) tích hợp thủ tục Hậu v2, trigger của Kỳ và hàm của Trang. EERD dùng tab `EERD_V8` của tệp Draw.io bàn giao. Cách trình bày phần 3 dựa trên mẫu báo cáo BTL2 cập nhật 10/11/2026.

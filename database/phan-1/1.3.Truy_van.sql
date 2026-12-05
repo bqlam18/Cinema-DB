@@ -1,5 +1,4 @@
--- Năm truy vấn nghiệp vụ theo mẫu P1-2-3. Bôi đen từng câu rồi chạy F5.
--- Câu 5 là mục được tô cam. Câu 1-4 để cả nhóm tham khảo, đối chiếu tránh trùng.
+-- 1.3. Câu 5 của Lâm và bốn câu tham khảo. Bôi đen từng câu rồi chạy F5.
 
 -- Q1: Khách chọn phim/chi nhánh, xem lịch chiếu trong ngày (lọc và sắp xếp).
 -- Kỳ vọng: SC008, phim PH002, suất 3D cuối tuần tại CN002.

@@ -1,90 +1,196 @@
--- 2.2. Hai trigger từ bản v8. Cài sau khi nạp dữ liệu mẫu.
+-- 2.2. Hai trigger của Kỳ, đồng bộ với schema CineL09. Cài sau dữ liệu mẫu.
+DROP TRIGGER IF EXISTS trg_suat_chieu_bao_ve_lich_su ON cinema.suat_chieu;
+DROP TRIGGER IF EXISTS trg_don_hang_ghi_diem ON cinema.don_hang;
+DROP FUNCTION IF EXISTS cinema.tg_suat_chieu_bao_ve_lich_su();
+DROP FUNCTION IF EXISTS cinema.tg_don_hang_ghi_diem();
 
--- 2.2.a. Trigger trên SUẤT CHIẾU bảo vệ lịch sử các suất đã kết thúc hoặc đã hủy.
--- Khác CHECK trạng thái hợp lệ: quy tắc xét cả trạng thái trước và sau.
-CREATE OR REPLACE FUNCTION cinema.tg_suat_chieu_bao_ve_lich_su()
-RETURNS trigger LANGUAGE plpgsql AS $$
+-- 2.2.a. Bảo vệ lịch sử và kiểm tra kỳ chiếu, định dạng của suất.
+CREATE OR REPLACE FUNCTION cinema.fn_kiem_tra_suat_chieu()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, cinema
+AS $function$
+DECLARE
+    v_ngay_bat_dau date;
+    v_ngay_ket_thuc date;
+    v_doi_lich boolean;
 BEGIN
-    IF TG_OP = 'INSERT' THEN
-        IF NEW.trang_thai IS DISTINCT FROM 'DA_LEN_LICH' THEN
-            RAISE EXCEPTION USING ERRCODE='P2001', MESSAGE='Suất mới phải ở trạng thái đã lên lịch.';
+    IF TG_OP = 'DELETE' THEN
+        IF OLD.trang_thai IN ('DA_KET_THUC', 'DA_HUY') THEN
+            RAISE EXCEPTION USING ERRCODE = 'P2001', MESSAGE = 'Không xóa lịch sử của suất đã kết thúc hoặc đã hủy.';
         END IF;
+        IF EXISTS (SELECT 1 FROM cinema.don_hang WHERE ma_suat = OLD.ma_suat) THEN
+            RAISE EXCEPTION USING ERRCODE = 'P2001', MESSAGE = 'Không xóa suất đã có đơn hàng.';
+        END IF;
+        RETURN OLD;
+    END IF;
+
+    IF TG_OP = 'INSERT' AND NEW.trang_thai IS DISTINCT FROM 'DA_LEN_LICH' THEN
+        RAISE EXCEPTION USING ERRCODE = 'P2001', MESSAGE = 'Suất mới phải ở trạng thái đã lên lịch.';
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+        IF NEW IS NOT DISTINCT FROM OLD THEN
+            RETURN NEW;
+        END IF;
+        IF OLD.trang_thai IN ('DA_KET_THUC', 'DA_HUY') THEN
+            RAISE EXCEPTION USING ERRCODE = 'P2001', MESSAGE = 'Không sửa suất đã kết thúc hoặc đã hủy.';
+        END IF;
+
+        v_doi_lich := (NEW.ma_suat, NEW.ma_phim, NEW.ma_phong, NEW.thoi_diem_bat_dau,
+                       NEW.thoi_luong_ap_dung, NEW.dinh_dang, NEW.long_tieng)
+          IS DISTINCT FROM (OLD.ma_suat, OLD.ma_phim, OLD.ma_phong, OLD.thoi_diem_bat_dau,
+                            OLD.thoi_luong_ap_dung, OLD.dinh_dang, OLD.long_tieng);
+        IF (v_doi_lich OR NEW.trang_thai = 'DA_HUY')
+           AND EXISTS (SELECT 1 FROM cinema.don_hang WHERE ma_suat = OLD.ma_suat) THEN
+            RAISE EXCEPTION USING ERRCODE = 'P2001', MESSAGE = 'Không đổi lịch hoặc hủy suất đã có đơn hàng.';
+        END IF;
+        IF NOT v_doi_lich THEN
+            RETURN NEW;
+        END IF;
+    END IF;
+
+    SELECT p.ngay_bat_dau_duoc_chieu, p.ngay_ket_thuc_duoc_chieu
+    INTO v_ngay_bat_dau, v_ngay_ket_thuc
+    FROM cinema.phim AS p
+    WHERE p.ma_phim = NEW.ma_phim
+    FOR SHARE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = '23503', MESSAGE = 'Không tìm thấy phim được chọn cho suất chiếu.';
+    END IF;
+    IF NEW.thoi_diem_bat_dau < (v_ngay_bat_dau::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+       OR NEW.thoi_diem_bat_dau + make_interval(mins => NEW.thoi_luong_ap_dung)
+          > ((v_ngay_ket_thuc + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') THEN
+        RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Suất chiếu phải nằm trọn trong kỳ chiếu tại Việt Nam.';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM cinema.dinh_dang_ho_tro AS d
+        WHERE d.ma_phong = NEW.ma_phong AND d.dinh_dang_ho_tro = NEW.dinh_dang
+    ) THEN
+        RAISE EXCEPTION USING ERRCODE = '23514',
+            MESSAGE = format('Phòng %s không hỗ trợ định dạng %s.', NEW.ma_phong, NEW.dinh_dang);
+    END IF;
+    -- EXCLUDE ex_suat_chieu_phong_khoang giữ khoảng vệ sinh 15 phút kể cả khi ghi đồng thời.
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE TRIGGER trg_kiem_tra_suat_chieu
+BEFORE INSERT OR UPDATE OR DELETE ON cinema.suat_chieu
+FOR EACH ROW EXECUTE FUNCTION cinema.fn_kiem_tra_suat_chieu();
+
+-- 2.2.b. Kiểm tra giữ, chốt và giải phóng ghế. Đồng bộ đơn đã hết hạn khi giải phóng.
+CREATE OR REPLACE FUNCTION cinema.fn_kiem_tra_dat_ghe()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, cinema
+AS $function$
+DECLARE
+    v_don cinema.don_hang%ROWTYPE;
+    v_phong varchar(20);
+    v_chi_nhanh varchar(20);
+    v_han_ban timestamptz;
+    v_trang_thai_suat varchar(30);
+    v_tinh_trang_ghe varchar(30);
+    v_bay_gio timestamptz;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION USING ERRCODE = 'P2002', MESSAGE = 'Giải phóng ghế bằng cách đổi trạng thái để lưu lịch sử.';
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+        IF NEW IS NOT DISTINCT FROM OLD THEN
+            RETURN NEW;
+        END IF;
+        IF (NEW.ma_don, NEW.so_dong, NEW.ma_suat, NEW.ma_phong, NEW.so_ghe)
+           IS DISTINCT FROM (OLD.ma_don, OLD.so_dong, OLD.ma_suat, OLD.ma_phong, OLD.so_ghe) THEN
+            RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Không đổi định danh, suất hoặc vị trí của dòng đặt ghế.';
+        END IF;
+        IF OLD.trang_thai = 'DA_GIAI_PHONG'
+           OR (OLD.trang_thai = 'DA_CHOT' AND NEW.trang_thai IS DISTINCT FROM 'DA_GIAI_PHONG') THEN
+            RAISE EXCEPTION USING ERRCODE = 'P2002', MESSAGE = 'Không sửa lịch sử ghế đã giải phóng hoặc chốt.';
+        END IF;
+    END IF;
+
+    SELECT * INTO v_don FROM cinema.don_hang WHERE ma_don = NEW.ma_don FOR NO KEY UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = '23503', MESSAGE = 'Không tìm thấy đơn hàng của dòng đặt ghế.';
+    END IF;
+    IF NEW.ma_suat IS NULL OR NEW.ma_suat IS DISTINCT FROM v_don.ma_suat THEN
+        RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Ghế phải gắn với suất chiếu của đơn hàng.';
+    END IF;
+
+    IF NEW.trang_thai = 'DA_GIAI_PHONG' AND TG_OP = 'UPDATE' THEN
+        IF OLD.trang_thai = 'DA_CHOT' AND v_don.trang_thai <> 'DA_HUY' THEN
+            RAISE EXCEPTION USING ERRCODE = 'P2002', MESSAGE = 'Ghế đã chốt chỉ được giải phóng khi đơn đã hủy.';
+        END IF;
+        IF (NEW.thoi_diem_giu, NEW.han_giu, NEW.don_gia_ve, NEW.ma_gia)
+           IS DISTINCT FROM (OLD.thoi_diem_giu, OLD.han_giu, OLD.don_gia_ve, OLD.ma_gia) THEN
+            RAISE EXCEPTION USING ERRCODE = 'P2002', MESSAGE = 'Chỉ đổi trạng thái khi giải phóng ghế.';
+        END IF;
+        UPDATE cinema.don_hang SET trang_thai = 'HET_HAN'
+        WHERE ma_don = NEW.ma_don AND trang_thai = 'CHO_THANH_TOAN'
+          AND han_thanh_toan <= clock_timestamp();
         RETURN NEW;
     END IF;
 
-    IF OLD.trang_thai IN ('DA_KET_THUC', 'DA_HUY') THEN
-        IF TG_OP = 'DELETE' THEN
-            RAISE EXCEPTION USING ERRCODE='P2001', MESSAGE='Không xóa lịch sử của suất đã kết thúc hoặc đã hủy.';
-        ELSIF NEW IS DISTINCT FROM OLD THEN
-            RAISE EXCEPTION USING ERRCODE='P2001', MESSAGE='Không sửa suất đã kết thúc hoặc đã hủy.';
-        END IF;
+    SELECT sc.ma_phong, pc.ma_chi_nhanh, sc.trang_thai, sc.thoi_diem_bat_dau - interval '5 minutes'
+    INTO v_phong, v_chi_nhanh, v_trang_thai_suat, v_han_ban
+    FROM cinema.suat_chieu AS sc JOIN cinema.phong_chieu AS pc USING (ma_phong)
+    WHERE sc.ma_suat = NEW.ma_suat
+    FOR SHARE OF sc, pc;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = '23503', MESSAGE = 'Không tìm thấy suất chiếu của đơn hàng.';
+    END IF;
+    IF v_trang_thai_suat <> 'DA_LEN_LICH' OR NEW.ma_phong IS DISTINCT FROM v_phong
+       OR v_don.ma_chi_nhanh IS DISTINCT FROM v_chi_nhanh THEN
+        RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Suất phải mở lịch, ghế đúng phòng và đơn đúng chi nhánh.';
     END IF;
 
-    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
-    RETURN NEW;
-END
-$$;
+    SELECT g.tinh_trang_vat_ly INTO v_tinh_trang_ghe
+    FROM cinema.ghe AS g
+    WHERE g.ma_phong = NEW.ma_phong AND g.so_ghe = NEW.so_ghe
+    FOR SHARE;
 
-CREATE OR REPLACE TRIGGER trg_suat_chieu_bao_ve_lich_su
-BEFORE INSERT OR UPDATE OR DELETE ON cinema.suat_chieu
-FOR EACH ROW EXECUTE FUNCTION cinema.tg_suat_chieu_bao_ve_lich_su();
-
--- 2.2.b. Trigger đa bảng ghi biến động điểm khi ĐƠN HÀNG chuyển trạng thái.
--- Vai trò nghiệp vụ: 1 điểm mỗi 10.000đ thực thu, làm tròn xuống. Hủy sau thu: thu hồi đúng điểm đã cấp.
--- Quy trình thu/hoàn phải ghi THANH TOÁN trước rồi UPDATE ĐƠN HÀNG trong cùng transaction.
-CREATE SEQUENCE IF NOT EXISTS cinema.seq_ma_giao_dich_diem AS bigint MAXVALUE 999999999999999999;
-
-CREATE OR REPLACE FUNCTION cinema.tg_don_hang_ghi_diem()
-RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE
-    v_tien numeric;
-    v_luc timestamptz;
-    v_the varchar(20);
-    v_diem integer;
-BEGIN
-    IF NEW.trang_thai = 'DA_XAC_NHAN' THEN
-        IF OLD.trang_thai <> 'CHO_THANH_TOAN' THEN
-            RAISE EXCEPTION USING ERRCODE='P2002', MESSAGE='Chỉ xác nhận đơn đang chờ thanh toán.';
-        END IF;
-        SELECT t.so_tien, t.thoi_diem_xac_nhan INTO v_tien,v_luc
-        FROM cinema.thanh_toan t
-        WHERE t.ma_don=NEW.ma_don AND t.trang_thai='THANH_CONG'
-        FOR UPDATE;
-        IF NOT FOUND OR v_luc < NEW.thoi_diem_tao OR v_luc >= NEW.han_thanh_toan THEN
-            RAISE EXCEPTION USING ERRCODE='P2002', MESSAGE='Chưa có giao dịch thu thành công trong hạn đơn.';
-        END IF;
-        SELECT t.ma_the INTO v_the
-        FROM cinema.the_thanh_vien t
-        WHERE t.ma_tai_khoan_khach_hang=NEW.ma_tai_khoan_khach_hang
-          AND t.trang_thai='HOAT_DONG' AND t.ngay_cap <= (v_luc AT TIME ZONE 'Asia/Ho_Chi_Minh')::date;
-        v_diem := floor(v_tien/10000)::integer;
-
-        IF v_the IS NOT NULL AND v_diem > 0 THEN
-            INSERT INTO cinema.lich_su_diem(ma_giao_dich_diem,ma_the,ma_don,loai_giao_dich,thoi_diem,so_diem_thay_doi)
-            VALUES ('LD' || nextval('cinema.seq_ma_giao_dich_diem'),v_the,NEW.ma_don,'TICH_DIEM',v_luc,v_diem);
-        END IF;
-    ELSIF OLD.trang_thai = 'DA_XAC_NHAN' THEN
-        IF NEW.trang_thai <> 'DA_HUY' THEN
-            RAISE EXCEPTION USING ERRCODE='P2002', MESSAGE='Đơn đã xác nhận chỉ chuyển sang đã hủy sau hoàn tiền.';
-        END IF;
-        IF EXISTS (SELECT 1 FROM cinema.thanh_toan t WHERE t.ma_don=NEW.ma_don AND t.trang_thai='THANH_CONG') THEN
-            RAISE EXCEPTION USING ERRCODE='P2002', MESSAGE='Cần hoàn toàn bộ giao dịch đang thu trước khi hủy đơn.';
-        END IF;
-        SELECT max(t.thoi_diem_hoan) INTO v_luc
-        FROM cinema.thanh_toan t WHERE t.ma_don=NEW.ma_don AND t.trang_thai='DA_HOAN_TIEN';
-        IF v_luc IS NULL THEN
-            RAISE EXCEPTION USING ERRCODE='P2002', MESSAGE='Chưa có bản ghi hoàn toàn bộ để hủy đơn.';
-        END IF;
-        INSERT INTO cinema.lich_su_diem(ma_giao_dich_diem,ma_the,ma_don,loai_giao_dich,thoi_diem,so_diem_thay_doi)
-        SELECT 'LD' || nextval('cinema.seq_ma_giao_dich_diem'),h.ma_the,NEW.ma_don,
-               'THU_HOI_DIEM',v_luc,-h.so_diem_thay_doi
-        FROM cinema.lich_su_diem h WHERE h.ma_don=NEW.ma_don AND h.loai_giao_dich='TICH_DIEM';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = '23503', MESSAGE = 'Không tìm thấy ghế trong phòng chiếu đã chọn.';
     END IF;
-    RETURN NEW;
-END
-$$;
+    IF v_tinh_trang_ghe IS DISTINCT FROM 'SU_DUNG_DUOC' THEN
+        RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = format('Ghế %s đang không sử dụng được.', NEW.so_ghe);
+    END IF;
 
-CREATE OR REPLACE TRIGGER trg_don_hang_ghi_diem
-AFTER UPDATE OF trang_thai ON cinema.don_hang
-FOR EACH ROW WHEN (OLD.trang_thai IS DISTINCT FROM NEW.trang_thai)
-EXECUTE FUNCTION cinema.tg_don_hang_ghi_diem();
+    v_bay_gio := clock_timestamp();
+    IF NEW.thoi_diem_giu < v_don.thoi_diem_tao OR NEW.thoi_diem_giu > v_bay_gio
+       OR NEW.han_giu <= NEW.thoi_diem_giu OR NEW.han_giu > NEW.thoi_diem_giu + interval '5 minutes'
+       OR NEW.han_giu > least(v_don.han_thanh_toan, v_han_ban) THEN
+        RAISE EXCEPTION USING ERRCODE = '23514',
+            MESSAGE = 'Lượt giữ tối đa 5 phút và phải nằm trong hạn thanh toán và hạn bán của suất.';
+    END IF;
+    IF NEW.han_giu <= v_bay_gio THEN
+        RAISE EXCEPTION USING ERRCODE = 'P2002', MESSAGE = 'Lượt giữ ghế đã hết hạn.';
+    END IF;
+    IF NEW.trang_thai = 'DANG_GIU' AND v_don.trang_thai <> 'CHO_THANH_TOAN' THEN
+        RAISE EXCEPTION USING ERRCODE = 'P2002', MESSAGE = 'Chỉ đơn chờ thanh toán mới được giữ ghế.';
+    END IF;
+    IF NEW.trang_thai = 'DA_CHOT' AND (
+        v_don.trang_thai <> 'DA_XAC_NHAN' OR NOT EXISTS (
+            SELECT 1 FROM cinema.thanh_toan AS t
+            WHERE t.ma_don = NEW.ma_don AND t.trang_thai = 'THANH_CONG'
+              AND t.thoi_diem_xac_nhan >= NEW.thoi_diem_giu
+              AND t.thoi_diem_xac_nhan < NEW.han_giu
+        )
+    ) THEN
+        RAISE EXCEPTION USING ERRCODE = 'P2002', MESSAGE = 'Chốt ghế cần đơn đã xác nhận và thanh toán thành công trong hạn giữ.';
+    END IF;
+    IF NEW.trang_thai = 'DA_GIAI_PHONG' THEN
+        RAISE EXCEPTION USING ERRCODE = 'P2002', MESSAGE = 'Chỉ giải phóng ghế đã có lượt giữ.';
+    END IF;
+    -- EXCLUDE ex_dat_ghe_khoang_hieu_luc bảo vệ cùng một ghế khi nhiều đơn ghi đồng thời.
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE TRIGGER trg_kiem_tra_dat_ghe
+BEFORE INSERT OR UPDATE OR DELETE ON cinema.dat_ghe
+FOR EACH ROW EXECUTE FUNCTION cinema.fn_kiem_tra_dat_ghe();

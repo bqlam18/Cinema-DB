@@ -32,7 +32,7 @@ Mở [CineL09](http://127.0.0.1:8000/) và xem nhãn **Chế độ API**. FastAP
 
 ### Database và pgAdmin
 
-Các script trong `database/phan-1` và `database/phan-2` đánh số theo mẫu báo cáo BTL2. Lệnh `install` nạp bảng, ràng buộc, mẫu, chỉ mục, thủ tục Hậu, hàm Trang và trigger theo thứ tự cài đặt. Sau đó lệnh cài schema hỗ trợ web, hàm tra giá và lịch đặt vé. Lệnh `verify` chạy truy vấn và demo theo từng mục. Báo cáo mẫu tháng 11/2026 là **239.000 ₫ từ 2 giao dịch**. [Danh mục SQL và thứ tự chạy trong pgAdmin](database/README.md)
+Các script trong `database/phan-1` và `database/phan-2` đánh số theo mẫu báo cáo BTL2. Lệnh `install` nạp bảng, ràng buộc, mẫu, chỉ mục, thủ tục Hậu v2, trigger của Kỳ và hàm Trang theo thứ tự cài đặt. Sau đó lệnh cài schema hỗ trợ web, hàm tra giá và lịch đặt vé. Lệnh `verify` chạy truy vấn của bốn thành viên và demo theo từng mục. Báo cáo mẫu tháng 11/2026 là **239.000 ₫ từ 2 giao dịch**. [Danh mục SQL và thứ tự chạy trong pgAdmin](database/README.md)
 
 Trong pgAdmin, chọn **Servers → Register → Server**. Đặt tên hiển thị **CineL09 Demo** ở tab **General**. Điền các giá trị sau ở tab **Connection**, lưu và mở **Databases → cinel09_demo → Query Tool**.
 

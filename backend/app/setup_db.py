@@ -51,10 +51,7 @@ def install(conn) -> None:
 
     run_sql(conn, PART_ONE / "1.2.Chi_muc.sql")
     run_sql(conn, SUPPORT / "kiem_tra_khuyen_mai.sql")
-    with conn.transaction():
-        run_sql(conn, SUPPORT / "kiem_tra_phien_ban.sql")
-        for filename in ("2.1.Thu_tuc_CRUD_phim.sql", "2.2.Trigger.sql", "2.3.Thu_tuc_thong_ke.sql", "2.4.Ham.sql"):
-            run_sql(conn, PART_TWO / filename)
+    install_part_two(conn)
     conn.execute("CREATE SCHEMA IF NOT EXISTS cinema_web")
     conn.execute("CREATE TABLE IF NOT EXISTS cinema_web.migrations (file text PRIMARY KEY)")
     for migration in sorted((DATABASE / "migrations").glob("*.sql")):
@@ -63,12 +60,19 @@ def install(conn) -> None:
             conn.execute("INSERT INTO cinema_web.migrations (file) VALUES (%s)", (migration.name,))
 
 
+def install_part_two(conn) -> None:
+    with conn.transaction():
+        run_sql(conn, SUPPORT / "kiem_tra_phien_ban.sql")
+        for filename in ("2.1.Thu_tuc_CRUD_phim.sql", "2.2.Trigger.sql", "2.3.Thu_tuc_thong_ke.sql", "2.4.Ham.sql"):
+            run_sql(conn, PART_TWO / filename)
+
+
 def verify(conn) -> None:
     results = run_sql(conn, PART_ONE / "demo" / "1.1.Demo_Rang_buoc_va_du_lieu.sql")
     if results[0][0]["so_bang"] != 35 or not all(row["dat"] for row in results[5]):
         raise SystemExit("Kiểm tra schema hoặc khuyến mãi v8 chưa đạt.")
-    run_sql(conn, PART_ONE / "1.3.Truy_van.sql")
-    run_sql(conn, PART_ONE / "1.3.Truy_van_Trang.sql")
+    for file in sorted(PART_ONE.glob("1.3.Truy_van*.sql")):
+        run_sql(conn, file)
     for file in sorted((PART_TWO / "demo").glob("*.sql")):
         run_sql(conn, file)
     report = conn.execute("""

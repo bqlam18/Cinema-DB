@@ -6,6 +6,10 @@ BEGIN
         RAISE EXCEPTION 'Database đã cài bộ thủ tục mẫu v8.'
             USING HINT = 'Dùng database demo mới và chạy các tệp theo thứ tự trong database/README.md.';
     END IF;
+    IF to_regprocedure('cinema.sp_thong_ke_doanh_thu_chi_nhanh(date,date,numeric,varchar,numeric)') IS NOT NULL THEN
+        RAISE EXCEPTION 'Database đã cài thủ tục thống kê của Hậu v2 theo chữ ký riêng.'
+            USING HINT = 'Cài bộ đã đồng bộ của nhóm trên database demo mới.';
+    END IF;
     IF EXISTS (
         SELECT 1 FROM pg_proc
         WHERE pronamespace = to_regnamespace('cinema')

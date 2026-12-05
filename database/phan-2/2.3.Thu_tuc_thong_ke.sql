@@ -1,4 +1,6 @@
--- 2.3. Hai thủ tục thống kê của Hậu.
+-- 2.3. Hai thủ tục thống kê của Hậu v2. Bỏ chữ ký bản tích hợp cũ khi nâng cấp.
+DROP PROCEDURE IF EXISTS cinema.sp_thong_ke_doanh_thu_phim(date, date, integer, varchar);
+DROP PROCEDURE IF EXISTS cinema.sp_thong_ke_doanh_thu_chi_nhanh(date, date, numeric, varchar, varchar);
 
 -- 2.3.a. Tiền vé trước ưu đãi và số vé theo phim, lọc theo ngày chiếu tại Việt Nam.
 CREATE OR REPLACE PROCEDURE cinema.sp_thong_ke_doanh_thu_phim(
@@ -7,7 +9,8 @@ CREATE OR REPLACE PROCEDURE cinema.sp_thong_ke_doanh_thu_phim(
     IN p_so_ve_toi_thieu integer,
     IN p_trang_thai varchar,
     OUT p_tong_ve integer,
-    OUT p_tong_doanh_thu numeric
+    OUT p_tong_doanh_thu numeric,
+    IN p_nguong_ban_chay integer DEFAULT 2
 )
 LANGUAGE plpgsql
 AS $$
@@ -26,6 +29,9 @@ BEGIN
     END IF;
     IF p_trang_thai NOT IN ('SAP_CHIEU', 'DANG_CHIEU', 'NGUNG_CHIEU') THEN
         RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Trạng thái phim không hợp lệ.';
+    END IF;
+    IF p_nguong_ban_chay IS NULL OR p_nguong_ban_chay <= 0 THEN
+        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Ngưỡng bán chạy phải lớn hơn 0.';
     END IF;
 
     v_tu := p_tu_ngay::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh';
@@ -51,7 +57,7 @@ BEGIN
         p_tong_doanh_thu := p_tong_doanh_thu + v_rec.doanh_thu_ve;
         IF v_rec.so_ve = 0 THEN
             v_xep_loai := 'Chưa có vé';
-        ELSIF v_rec.so_ve >= 2 THEN
+        ELSIF v_rec.so_ve >= p_nguong_ban_chay THEN
             v_xep_loai := 'Bán chạy';
         ELSE
             v_xep_loai := 'Có doanh thu';
@@ -71,7 +77,8 @@ CREATE OR REPLACE PROCEDURE cinema.sp_thong_ke_doanh_thu_chi_nhanh(
     IN p_ma_chi_nhanh varchar,
     OUT p_tong_don integer,
     OUT p_tong_doanh_thu numeric,
-    OUT ket_qua jsonb
+    OUT ket_qua jsonb,
+    IN p_nguong_doanh_thu_tot numeric DEFAULT 100000
 )
 LANGUAGE plpgsql
 AS $$
@@ -89,6 +96,9 @@ BEGIN
     END IF;
     IF p_doanh_thu_toi_thieu IS NULL OR p_doanh_thu_toi_thieu < 0 THEN
         RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Khoản thu tối thiểu phải từ 0 trở lên.';
+    END IF;
+    IF p_nguong_doanh_thu_tot IS NULL OR p_nguong_doanh_thu_tot <= 0 OR p_nguong_doanh_thu_tot >= 'Infinity'::numeric THEN
+        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Ngưỡng khoản thu tốt phải là số hữu hạn lớn hơn 0.';
     END IF;
     IF p_ma_chi_nhanh IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM cinema.chi_nhanh AS cn
@@ -133,7 +143,7 @@ BEGIN
         END IF;
         IF v_rec.doanh_thu = 0 THEN
             v_xep_loai := 'Chưa phát sinh khoản thu';
-        ELSIF v_rec.doanh_thu >= 100000 THEN
+        ELSIF v_rec.doanh_thu >= p_nguong_doanh_thu_tot THEN
             v_xep_loai := 'Khoản thu tốt';
         ELSE
             v_xep_loai := 'Có khoản thu';
@@ -141,7 +151,7 @@ BEGIN
         v_items := v_items || jsonb_build_array(jsonb_build_object(
             'maChiNhanh', v_rec.ma_chi_nhanh, 'tenChiNhanh', v_rec.ten_chi_nhanh,
             'tongThu', round(v_rec.doanh_thu, 2)::text, 'soGiaoDich', v_rec.so_don,
-            'vuotBinhQuan', v_rec.doanh_thu > v_binh_quan
+            'vuotBinhQuan', v_rec.doanh_thu > v_binh_quan, 'xepLoai', v_xep_loai
         ));
         RAISE NOTICE '% (%) | Số đơn: % | Đã giảm: % đồng | Thực thu: % đồng | %',
             v_rec.ma_chi_nhanh, v_rec.ten_chi_nhanh, v_rec.so_don, v_rec.tong_giam, v_rec.doanh_thu, v_xep_loai;

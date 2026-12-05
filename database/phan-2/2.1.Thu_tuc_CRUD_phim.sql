@@ -1,4 +1,4 @@
--- 2.1. Ba thủ tục thêm, sửa, xóa phim của Hậu.
+-- 2.1. Thủ tục của Hậu v2, áp dụng trên schema CineL09.
 
 -- 2.1.a. Tạo phim. Giữ thứ tự và giá trị mặc định của bản Hậu.
 CREATE OR REPLACE PROCEDURE cinema.sp_them_phim(
@@ -106,11 +106,16 @@ BEGIN
     IF v_ngay_kt < v_ngay_bd OR v_ngay_kt < v_ngay_kc THEN
         RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Ngày kết thúc phải bằng hoặc sau ngày bắt đầu và ngày khởi chiếu.';
     END IF;
-    IF EXISTS (
+    IF (v_ngay_bd, v_ngay_kt) IS DISTINCT FROM (v_phim.ngay_bat_dau_duoc_chieu, v_phim.ngay_ket_thuc_duoc_chieu)
+       AND EXISTS (
         SELECT 1 FROM cinema.suat_chieu AS s
         WHERE s.ma_phim = v_phim.ma_phim
           AND s.trang_thai <> 'DA_HUY'
-          AND (s.thoi_diem_bat_dau AT TIME ZONE 'Asia/Ho_Chi_Minh')::date NOT BETWEEN v_ngay_bd AND v_ngay_kt
+          AND (
+              s.thoi_diem_bat_dau < (v_ngay_bd::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+              OR s.thoi_diem_bat_dau + make_interval(mins => s.thoi_luong_ap_dung)
+                   > ((v_ngay_kt + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+          )
     ) THEN
         RAISE EXCEPTION USING ERRCODE = 'P2003', MESSAGE = 'Khoảng ngày mới loại một suất đã có của phim.';
     END IF;
@@ -147,6 +152,10 @@ BEGIN
     IF EXISTS (SELECT 1 FROM cinema.suat_chieu WHERE ma_phim = btrim(p_ma_phim))
        OR EXISTS (SELECT 1 FROM cinema.danh_gia WHERE ma_phim = btrim(p_ma_phim)) THEN
         RAISE EXCEPTION USING ERRCODE = '23503', MESSAGE = 'Phim có suất chiếu hoặc đánh giá. Có thể chuyển sang ngừng chiếu.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM cinema.phim_dinh_dang WHERE ma_phim = btrim(p_ma_phim))
+       OR EXISTS (SELECT 1 FROM cinema.khuyen_mai_ap_dung_phim WHERE ma_phim = btrim(p_ma_phim)) THEN
+        RAISE EXCEPTION USING ERRCODE = '23503', MESSAGE = 'Phim đang được gắn định dạng hoặc khuyến mãi. Có thể chuyển sang ngừng chiếu.';
     END IF;
     BEGIN
         DELETE FROM cinema.phim WHERE ma_phim = btrim(p_ma_phim);

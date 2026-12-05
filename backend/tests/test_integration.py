@@ -1,11 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
 import psycopg
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
+
+from app import orders
 
 
 PREFIX = "/api/v1"
@@ -110,6 +112,8 @@ def test_revenue_comes_from_hau_procedure(admin_client):
     assert (report["tongThu"], report["soGiaoDich"], report["binhQuanMoiRap"]) == ("239000.00", 2, "79666.67")
     assert [(item["maChiNhanh"], item["tongThu"]) for item in report["items"]] == [
         ("CN001", "189000.00"), ("CN002", "50000.00"), ("CN003", "0.00")]
+    assert [item["xepLoai"] for item in report["items"]] == [
+        "Khoản thu tốt", "Có khoản thu", "Chưa phát sinh khoản thu"]
     branch = response_json(admin_client.get(url, params={**params, "maChiNhanh": "CN003"}))
     assert branch["binhQuanMoiRap"] is None and branch["tongThu"] == "0.00"
     assert response_json(admin_client.get(url, params={**params, "denNgay": "2026-10-31"}), 422)["error"]["fields"]["denNgay"]
@@ -126,6 +130,7 @@ def test_hold_voucher_ticket_and_idempotency(client, settings):
             pending = [workers.submit(api.post, f"{PREFIX}/orders", json=request) for api in (client, other)]
             outcomes = [job.result() for job in pending]
         assert sorted(response.status_code for response in outcomes) == [201, 409]
+        assert next(response.json() for response in outcomes if response.status_code == 409)["error"]["code"] == "23P01"
         winner, outsider = (client, other) if outcomes[0].status_code == 201 else (other, client)
         success = next(response for response in outcomes if response.status_code == 201)
         held = success.json()
@@ -140,6 +145,13 @@ def test_hold_voucher_ticket_and_idempotency(client, settings):
         assert response_json(winner.post(f"{PREFIX}/orders/{key}/promotion/check", json={"maNhap": "WEBTANGNUOC"}))["maLyDo"] == "SAI_CHI_NHANH"
         promo = response_json(winner.post(f"{PREFIX}/orders/{key}/promotion/check", json={"maNhap": "WEBGIAM10"}))
         assert promo["hopLe"] is True and Decimal(promo["tienGiamDeXuat"]) == Decimal(held["tamTinh"]) / 10
+        with psycopg.connect(settings.database_url) as conn:
+            conn.execute("""
+                INSERT INTO cinema.the_thanh_vien
+                    (ma_the, ngay_cap, trang_thai, ma_tai_khoan_khach_hang)
+                SELECT 'THETEST01', DATE '2026-10-01', 'HOAT_DONG', ma_tai_khoan_khach_hang
+                FROM cinema.don_hang WHERE ma_don = %s
+            """, (key,))
         marker = uuid4().hex
         paid = response_json(confirm(winner, key, code="WEBGIAM10", key=marker))
         repeated = response_json(confirm(winner, key, code="WEBGIAM10", key=marker))
@@ -151,29 +163,32 @@ def test_hold_voucher_ticket_and_idempotency(client, settings):
             actual = conn.execute("""
                 SELECT (SELECT count(*) FROM cinema.thanh_toan WHERE ma_don = %(id)s) AS payments,
                        (SELECT count(*) FROM cinema.ve WHERE ma_don = %(id)s) AS tickets,
-                       (SELECT count(*) FROM cinema.dat_ghe WHERE ma_don = %(id)s AND trang_thai = 'DA_CHOT') AS seats
+                       (SELECT count(*) FROM cinema.dat_ghe WHERE ma_don = %(id)s AND trang_thai = 'DA_CHOT') AS seats,
+                       (SELECT so_diem_thay_doi FROM cinema.lich_su_diem
+                        WHERE ma_don = %(id)s AND loai_giao_dich = 'TICH_DIEM') AS points
             """, {"id": key}).fetchone()
-        assert actual == {"payments": 1, "tickets": 2, "seats": 2}
+        assert actual == {"payments": 1, "tickets": 2, "seats": 2, "points": int(Decimal(paid["tongTien"]) // 10000)}
     finally:
         other.close()
 
 
-def test_expiry_releases_seat(client, settings):
+def test_expiry_releases_seat(client, settings, monkeypatch):
     show = show_to_buy(client)
     request = hold_request(show, ["B1"])
-    old = response_json(client.post(f"{PREFIX}/orders", json=request), 201)["maDon"]
+    with monkeypatch.context() as hold:
+        hold.setattr(orders, "FIVE_MINUTES", timedelta(seconds=2))
+        old = response_json(client.post(f"{PREFIX}/orders", json=request), 201)["maDon"]
     with psycopg.connect(settings.database_url) as conn:
         conn.execute("""
-            UPDATE cinema.dat_ghe SET thoi_diem_giu = statement_timestamp() - interval '6 min',
-                                      han_giu = statement_timestamp() - interval '1 min' WHERE ma_don = %s
-        """, (old,))
-        conn.execute("""
-            UPDATE cinema.don_hang SET thoi_diem_tao = statement_timestamp() - interval '6 min',
-                                       han_thanh_toan = statement_timestamp() - interval '1 min' WHERE ma_don = %s
+            SELECT pg_sleep_until(han_thanh_toan + interval '1 millisecond')
+            FROM cinema.don_hang WHERE ma_don = %s
         """, (old,))
     assert response_json(client.get(f"{PREFIX}/orders/{old}"))["trangThai"] == "HET_HAN"
     assert response_json(confirm(client, old), 409)["error"]["code"] == "NGOAI_HAN_DON"
     assert client.post(f"{PREFIX}/orders", json=request).status_code == 201
+    with psycopg.connect(settings.database_url) as conn:
+        conn.execute("UPDATE cinema.dat_ghe SET trang_thai = 'DA_GIAI_PHONG' WHERE ma_don = %s", (old,))
+        assert conn.execute("SELECT trang_thai FROM cinema.don_hang WHERE ma_don = %s", (old,)).fetchone() == ("HET_HAN",)
 
 
 def test_product_order_coupon_and_stock_rollback(client, settings):
