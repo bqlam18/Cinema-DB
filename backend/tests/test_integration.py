@@ -46,7 +46,7 @@ def confirm(client, order, *, code=None, key=None):
 
 def test_catalogue_returns_seed_and_prices(client):
     assert response_json(client.get(f"{PREFIX}/health"))["status"] == "ok"
-    movies = response_json(client.get(f"{PREFIX}/movies", params={"search": "hanh trinh binh minh"}))
+    movies = response_json(client.get(f"{PREFIX}/movies", params={"search": "running man viet nam"}))
     assert movies["total"] == 1 and movies["items"][0]["maPhim"] == "PH001"
     assert movies["items"][0]["posterUrl"] == "/images/ph001.webp"
     assert response_json(client.get(f"{PREFIX}/branches"))["total"] == 3
@@ -88,19 +88,19 @@ def test_show_history_and_exclusion_are_distinct(admin_client):
     historical = response_json(admin_client.get(base, params={"maSuat": "SC003"}))["items"][0]
     keys = ("maPhim", "maPhong", "thoiDiemBatDau", "thoiLuongApDung", "dinhDang", "longTieng", "phuDe", "trangThai")
     changed = {key: historical[key] for key in keys}
-    changed["thoiDiemBatDau"] = "2026-11-02T18:35:00+07:00"
+    changed["thoiDiemBatDau"] = "2026-11-29T18:35:00+07:00"
     assert response_json(admin_client.patch(f"{base}/SC003", json=changed), 409)["error"]["code"] == "P2001"
     assert response_json(admin_client.delete(f"{base}/SC003"), 409)["error"]["code"] == "P2001"
     preserved = response_json(admin_client.get(base, params={"maSuat": "SC003"}))["items"][0]
     assert preserved["phuDe"] == historical["phuDe"] and preserved["thoiDiemBatDau"] == historical["thoiDiemBatDau"]
 
-    new = {"maPhim": "PH001", "maPhong": "PC001", "thoiDiemBatDau": "2026-11-09T22:14:00+07:00",
+    new = {"maPhim": "PH001", "maPhong": "PC001", "thoiDiemBatDau": "2026-11-29T23:37:00+07:00",
            "thoiLuongApDung": 100, "dinhDang": "2D", "longTieng": None, "phuDe": ["Tiếng Việt"], "trangThai": "DA_LEN_LICH"}
     assert response_json(admin_client.post(base, json=new), 409)["error"]["code"] == "23P01"
-    created = response_json(admin_client.post(base, json={**new, "thoiDiemBatDau": "2026-11-09T22:15:00+07:00"}), 201)
+    created = response_json(admin_client.post(base, json={**new, "thoiDiemBatDau": "2026-11-29T23:38:00+07:00"}), 201)
     assert created["phuDe"] == ["Tiếng Việt"]
     edited = response_json(admin_client.patch(f"{base}/{created['maSuat']}",
-                           json={**new, "thoiDiemBatDau": "2026-11-09T22:20:00+07:00", "phuDe": []}))
+                           json={**new, "thoiDiemBatDau": "2026-11-29T23:43:00+07:00", "phuDe": []}))
     assert edited["phuDe"] == []
     assert admin_client.delete(f"{base}/{created['maSuat']}").status_code == 204
 
@@ -109,11 +109,11 @@ def test_revenue_comes_from_hau_procedure(admin_client):
     url = f"{PREFIX}/admin/reports/revenue"
     params = {"tuNgay": "2026-11-01", "denNgay": "2026-11-30"}
     report = response_json(admin_client.get(url, params=params))
-    assert (report["tongThu"], report["soGiaoDich"], report["binhQuanMoiRap"]) == ("239000.00", 2, "79666.67")
+    assert (report["tongThu"], report["soGiaoDich"], report["binhQuanMoiRap"]) == ("604000.00", 4, "201333.33")
     assert [(item["maChiNhanh"], item["tongThu"]) for item in report["items"]] == [
-        ("CN001", "189000.00"), ("CN002", "50000.00"), ("CN003", "0.00")]
+        ("CN001", "364000.00"), ("CN002", "240000.00"), ("CN003", "0.00")]
     assert [item["xepLoai"] for item in report["items"]] == [
-        "Khoản thu tốt", "Có khoản thu", "Chưa phát sinh khoản thu"]
+        "Khoản thu tốt", "Khoản thu tốt", "Chưa phát sinh khoản thu"]
     branch = response_json(admin_client.get(url, params={**params, "maChiNhanh": "CN003"}))
     assert branch["binhQuanMoiRap"] is None and branch["tongThu"] == "0.00"
     assert response_json(admin_client.get(url, params={**params, "denNgay": "2026-10-31"}), 422)["error"]["fields"]["denNgay"]

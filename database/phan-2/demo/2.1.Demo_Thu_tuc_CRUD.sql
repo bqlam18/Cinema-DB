@@ -26,7 +26,7 @@ BEGIN
     EXCEPTION WHEN no_data_found THEN RAISE NOTICE 'Đạt P0002: %', SQLERRM;
     END;
     BEGIN
-        CALL cinema.sp_cap_nhat_phim('PH001', p_ngay_ket_thuc_duoc_chieu => '2026-11-01');
+        CALL cinema.sp_cap_nhat_phim('PH001', p_ngay_ket_thuc_duoc_chieu => '2026-11-28');
         RAISE EXCEPTION 'Ca thu hẹp kỳ chiếu làm mất lịch chưa bị từ chối';
     EXCEPTION WHEN SQLSTATE 'P2003' THEN RAISE NOTICE 'Đạt P2003: %', SQLERRM;
     END;

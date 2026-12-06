@@ -51,14 +51,14 @@ test('quản trị gọi thủ tục thêm, sửa và xóa phim', async ({ page 
 
 test('quản trị đăng nhập, đọc thống kê và thấy lỗi trigger PostgreSQL', async ({ page }) => {
   await signIn(page, '/quan-tri/thong-ke?tuNgay=2026-11-01&denNgay=2026-11-30')
-  await expect(page.locator('.metric--money')).toContainText('239.000 ₫')
+  await expect(page.locator('.metric--money')).toContainText('604.000 ₫')
   await expect(page.getByText('Chế độ API')).toBeVisible()
   await capture(page, 'p3_live_thong_ke')
 
   await page.getByRole('link', { name: 'Quản lý suất chiếu' }).click()
   await page.getByRole('button', { name: 'Sửa SC001', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Thời điểm bắt đầu (giờ Việt Nam)').fill('2026-11-02T18:05')
+  await dialog.getByLabel('Thời điểm bắt đầu (giờ Việt Nam)').fill('2026-11-29T18:05')
   await dialog.getByRole('button', { name: 'Lưu suất chiếu' }).click()
   await expect(dialog.getByText('P2001', { exact: true })).toBeVisible()
   await capture(page, 'p3_live_trigger')
@@ -79,7 +79,7 @@ test('đặt vé bằng PostgreSQL, xác nhận và mở lại QR từ API', asy
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(show!.thoiDiemBatDau))
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Hành trình bình minh', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Running Man Việt Nam 2026: Về Nhà', level: 1 })).toBeVisible()
   await page.goto(`/phim/PH001?date=${date}&branch=CN001#lich-chieu`)
   await page.locator(`a[href="/dat-ve/${show!.maSuat}"]`).click()
   const seatResponse = await page.request.get(`/api/v1/showtimes/${show!.maSuat}/seats`)
@@ -87,7 +87,7 @@ test('đặt vé bằng PostgreSQL, xác nhận và mở lại QR từ API', asy
   const seat = seats.find((item) => item.trangThai === 'TRONG' && item.loaiGhe === 'THUONG' && item.donGiaVe)
   expect(Boolean(seat)).toBe(true)
   await page.getByRole('button', { name: new RegExp(`^Ghế ${seat!.soGhe},`) }).click()
-  await page.getByRole('button', { name: 'Thêm Bắp rang nhỏ' }).click()
+  await page.getByRole('button', { name: 'Thêm Bắp rang bơ nhỏ' }).click()
   await page.getByLabel('Email hoặc số điện thoại').fill('live-demo@example.invalid')
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click()
   await expect(page).toHaveURL(/\/don-hang\/DH[0-9A-F]{16}$/)

@@ -1,7 +1,7 @@
 -- 1.3. Câu 5 của Lâm và bốn câu tham khảo. Bôi đen từng câu rồi chạy F5.
 
 -- Q1: Khách chọn phim/chi nhánh, xem lịch chiếu trong ngày (lọc và sắp xếp).
--- Kỳ vọng: SC008, phim PH002, suất 3D cuối tuần tại CN002.
+-- Kỳ vọng: SC009, phim PH002, suất 2D tại phòng PC003 của CN002.
 SELECT s.ma_suat, p.ten_phim, r.ten_phong, s.dinh_dang,
        s.thoi_diem_bat_dau AT TIME ZONE 'Asia/Ho_Chi_Minh' AS gio_chieu_vn,
        s.long_tieng
@@ -10,13 +10,14 @@ JOIN cinema.phim p USING (ma_phim)
 JOIN cinema.phong_chieu r USING (ma_phong)
 WHERE r.ma_chi_nhanh = 'CN002'
   AND s.ma_phim = 'PH002'
-  AND s.thoi_diem_bat_dau >= TIMESTAMPTZ '2026-12-05 00:00+07'
-  AND s.thoi_diem_bat_dau <  TIMESTAMPTZ '2026-12-06 00:00+07'
+  AND s.ma_phong = 'PC003'
+  AND s.thoi_diem_bat_dau >= TIMESTAMPTZ '2026-12-13 00:00+07'
+  AND s.thoi_diem_bat_dau <  TIMESTAMPTZ '2026-12-14 00:00+07'
   AND s.trang_thai <> 'DA_HUY'
 ORDER BY s.thoi_diem_bat_dau, s.ma_suat;
 
 -- Q2: Nhân viên xem sản phẩm còn hàng ở quầy CN002 (lọc và sắp xếp).
--- Kỳ vọng: SP002, SP001, SP003 theo giá tăng.
+-- Kỳ vọng: SP002 đứng đầu theo giá tăng.
 SELECT p.ma_san_pham, p.ten_san_pham, p.loai_san_pham, b.gia_ban, b.so_luong_ton
 FROM cinema.chi_nhanh_ban_san_pham b
 JOIN cinema.san_pham p USING (ma_san_pham)
@@ -25,7 +26,7 @@ WHERE b.ma_chi_nhanh = 'CN002' AND b.trang_thai_ban = 'DANG_BAN'
 ORDER BY b.gia_ban, p.ma_san_pham;
 
 -- Q3: Tra cứu điểm và số lần biến động điểm của các thẻ hoạt động.
--- Kỳ vọng: THE001 = 18 (1 lượt), THE002 = 5 (3 lượt: +5, +5, -5).
+-- Kỳ vọng: THE001 = 18, THE002 = 5, THE003 và THE004 = 0.
 SELECT t.ma_the, count(h.ma_giao_dich_diem) AS so_giao_dich,
        coalesce(sum(h.so_diem_thay_doi),0) AS diem_tich_luy
 FROM cinema.the_thanh_vien t
@@ -35,7 +36,7 @@ GROUP BY t.ma_the
 ORDER BY diem_tich_luy DESC, t.ma_the;
 
 -- Q4: Quản lý xem số vé phát hành và đã soát theo suất của chi nhánh.
--- Kỳ vọng: SC001 = 2 phát hành, 1 đã soát; SC002 = 0 và 0.
+-- Kỳ vọng: SC001 có 2 vé đã soát, SC003 có 1 vé đã soát, SC002 có 0 vé.
 SELECT s.ma_suat, p.ten_phim, count(v.ma_ve) AS so_ve_phat_hanh,
        count(v.ma_ve) FILTER (WHERE v.trang_thai = 'DA_SU_DUNG') AS so_ve_da_soat
 FROM cinema.suat_chieu s
@@ -51,7 +52,7 @@ ORDER BY so_ve_phat_hanh DESC, s.ma_suat;
 -- cao hơn mức trung bình các chi nhánh hoạt động (tính cả chi nhánh chưa có thu)?
 -- Truy vấn lồng trong cùng: SUM tại từng chi nhánh; lớp ngoài của nó: AVG.
 -- Thời điểm tính kỳ báo cáo là lúc xác nhận thanh toán; bỏ giao dịch thất bại/đã hoàn.
--- Kỳ vọng: CN001 = 189000; trung bình (189000 + 50000 + 0)/3.
+-- Kỳ vọng: CN001 = 364000, CN002 = 240000; trung bình (364000 + 240000 + 0)/3.
 WITH tham_so AS (
     SELECT TIMESTAMPTZ '2026-11-01 00:00+07' AS tu_luc,
            TIMESTAMPTZ '2026-12-01 00:00+07' AS den_luc

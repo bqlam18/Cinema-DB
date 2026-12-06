@@ -32,9 +32,11 @@ Mở [CineL09](http://127.0.0.1:8000/) và xem nhãn **Chế độ API**. FastAP
 
 ### Database và pgAdmin
 
-Các script trong `database/phan-1` và `database/phan-2` đánh số theo mẫu báo cáo BTL2. Lệnh `install` nạp bảng theo tên EERD, ràng buộc, mẫu mở rộng của Trang, chỉ mục, thủ tục Hậu v2, trigger của Kỳ và hàm Trang. Trên database đã cài, lệnh đổi tên schema tại chỗ và đồng bộ routine. Lệnh `verify` chạy truy vấn của bốn thành viên và demo theo từng mục. Báo cáo mẫu tháng 11/2026 là **239.000 ₫ từ 2 giao dịch**. [Danh mục SQL và thứ tự chạy trong pgAdmin](database/README.md)
+Các script trong `database/phan-1` và `database/phan-2` đánh số theo mẫu báo cáo BTL2. Lệnh `install` nạp bảng theo tên EERD, ràng buộc, bộ mẫu Trang, chỉ mục, thủ tục Hậu v2, trigger của Kỳ và hàm Trang. Lệnh `verify` chạy truy vấn của bốn thành viên và các ca demo. Báo cáo mẫu tháng 11/2026 là **604.000 ₫ từ 4 giao dịch**. [Danh mục SQL và thứ tự chạy trong pgAdmin](database/README.md)
 
-Trong pgAdmin, chọn **Servers → Register → Server**. Đặt tên hiển thị **CineL09 Demo** ở tab **General**. Điền các giá trị sau ở tab **Connection**, lưu và mở **Databases → cinel09_demo → Query Tool**.
+Trong pgAdmin, chọn **Servers → Register → Server**. Đặt tên hiển thị **CineL09 Demo** ở tab **General**. Điền các giá trị sau ở tab **Connection**, lưu và mở **Query Tool** trên database trong `DATABASE_URL`.
+
+Nếu đã cài bộ dữ liệu trước đó, tạo database trống riêng như `cinel09_trang_demo`, đổi tên database trong `DATABASE_URL` tại `backend/.env`, rồi chạy `install` và khởi động lại backend. Dùng database mới ở cả pgAdmin và web.
 
 | Trường | Giá trị |
 |---|---|
@@ -48,8 +50,8 @@ Trong pgAdmin, chọn **Servers → Register → Server**. Đặt tên hiển th
 
 1. Mở [quản trị phim](http://127.0.0.1:8000/quan-tri/phim) và đăng nhập bằng `CINEMA_ADMIN_PASSWORD` trong `backend/.env`. Thêm phim `PHDEMO01` thời lượng 100 phút, sửa thành 105 phút, tải lại để kiểm tra rồi xóa.
 2. Mở [quản lý suất chiếu](http://127.0.0.1:8000/quan-tri/suat-chieu) và thử đổi giờ suất `SC001` từ 18:00 thành 18:05. Trigger trả `P2001` và giờ vẫn là 18:00. [Ca kiểm tra lịch chồng nhau và SQL đối chiếu](docs/phan-3.md#quản-lý-suất-chiếu)
-3. Mở [thống kê khoản thu tháng 11](http://127.0.0.1:8000/quan-tri/thong-ke?tuNgay=2026-11-01&denNgay=2026-11-30). Tổng là 239.000 ₫, gồm CN001 thu 189.000 ₫ và CN002 thu 50.000 ₫.
-4. Mở [Hành trình bình minh](http://127.0.0.1:8000/phim/PH001), chọn suất còn bán của CN001 trong **Phòng 2 · Demo web**, chọn một ghế thường và một **Bắp rang nhỏ**. Nhập `demo@example.com`. Thử `WEBGIAM10` cho đơn từ 100.000 ₫, bấm **Thanh toán demo** rồi tải lại trang kết quả để xem vé QR từ DB.
+3. Mở trang thống kê và chọn **01–30/11/2026**. Tổng là 604.000 ₫, gồm CN001 thu 364.000 ₫ và CN002 thu 240.000 ₫. [Thống kê khoản thu tháng 11](http://127.0.0.1:8000/quan-tri/thong-ke?tuNgay=2026-11-01&denNgay=2026-11-30)
+4. Mở phim **Running Man Việt Nam 2026: Về Nhà**, chọn suất còn bán của CN001 trong **Phòng 2 · Demo web**, chọn một ghế thường và một **Bắp rang bơ nhỏ**. Nhập `demo@example.com`. Thử `WEBGIAM10` cho đơn từ 100.000 ₫, bấm **Thanh toán demo** rồi tải lại để xem vé QR từ DB. [Phim PH001](http://127.0.0.1:8000/phim/PH001)
 5. Với [đơn sản phẩm tại CN002](http://127.0.0.1:8000/san-pham?branch=CN002), `WEBTANGNUOC` tặng một nước uống nhỏ cho đơn từ 50.000 ₫ khi quà còn tồn.
 
 Chạy `& '.\.venv\Scripts\python.exe' -m app.manage refresh` trong `backend` khi cần bổ sung lịch demo cho 7 ngày tới trong kỳ chiếu của phim. Nếu kỳ chiếu đã hết, gia hạn ngày kết thúc của phim ở khu quản trị trước khi bổ sung lịch. Lượt giữ ghế kéo dài tối đa 5 phút và kết thúc chậm nhất 5 phút trước giờ chiếu. Đơn và vé gắn với phiên trên trình duyệt đã đặt.

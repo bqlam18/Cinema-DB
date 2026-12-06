@@ -4,18 +4,17 @@ SET LOCAL TIME ZONE 'Asia/Ho_Chi_Minh';
 
 -- 2.3. Số vé theo ngày chiếu, khoản thu theo ngày xác nhận.
 CALL cinema.sp_thong_ke_doanh_thu_phim('2026-11-01', '2026-11-30', 0, NULL, NULL, NULL);
--- Cùng 2 vé. Xem Messages để thấy PH001 đổi từ Bán chạy thành Có doanh thu.
+-- Xem Messages để thấy 4 vé của PH001 đổi từ Bán chạy thành Có doanh thu.
 CALL cinema.sp_thong_ke_doanh_thu_phim('2026-11-01', '2026-11-30', 0, NULL, NULL, NULL,
-    p_nguong_ban_chay => 3);
+    p_nguong_ban_chay => 5);
 CALL cinema.sp_thong_ke_doanh_thu_chi_nhanh('2026-11-01', '2026-11-30', 0, 'HOAT_DONG', NULL, NULL, NULL, NULL);
--- Cùng 189.000 đồng tại CN001. Ngưỡng 200.000 đổi xếp loại thành Có khoản thu.
+-- CN001 thu 364.000 đồng. Ngưỡng 400.000 đổi xếp loại thành Có khoản thu.
 CALL cinema.sp_thong_ke_doanh_thu_chi_nhanh('2026-11-01', '2026-11-30', 0, 'HOAT_DONG', 'CN001', NULL, NULL, NULL,
-    p_nguong_doanh_thu_tot => 200000);
+    p_nguong_doanh_thu_tot => 400000);
 CALL cinema.sp_thong_ke_doanh_thu_chi_nhanh('2026-11-01', '2026-11-30', 0, 'HOAT_DONG', 'CN003', NULL, NULL, NULL);
 
--- Tháng 12 với dữ liệu Trang đã nạp. Kỳ vọng 7 vé và 885.000 đồng thực thu.
-CALL cinema.sp_thong_ke_doanh_thu_phim('2026-12-01', '2026-12-31', 1, NULL, NULL, NULL);
-CALL cinema.sp_thong_ke_doanh_thu_chi_nhanh('2026-12-01', '2026-12-31', 0, 'HOAT_DONG', NULL, NULL, NULL, NULL);
+-- DH008 đã hoàn toàn bộ. Tuần 25–31/08/2025 không phát sinh khoản thu hợp lệ.
+CALL cinema.sp_thong_ke_doanh_thu_chi_nhanh('2025-08-25', '2025-08-31', 0, 'HOAT_DONG', NULL, NULL, NULL, NULL);
 
 DO $$
 DECLARE

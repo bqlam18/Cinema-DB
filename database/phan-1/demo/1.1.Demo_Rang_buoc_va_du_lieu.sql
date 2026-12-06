@@ -8,26 +8,22 @@ SELECT ma_suat,phu_de FROM cinema.phu_de ORDER BY 1,2;
 SELECT * FROM cinema.v_diem_thanh_vien ORDER BY ma_the;
 SELECT * FROM cinema.v_luot_khuyen_mai ORDER BY ma_khuyen_mai;
 
-WITH mau(stt, kich_ban, ma_don, ma_nhap, mong_doi) AS (
+WITH mau(stt, kich_ban, ma_don, ma_nhap, mong_doi, luc) AS (
     VALUES
-    (1,'Đúng phim, đúng chi nhánh',       'DHV801','GIAM10','OK'),
-    (2,'Cùng chi nhánh nhưng sai phim',   'DHV802','GIAM10','SAI_PHIM'),
-    (3,'Đúng phim ở chi nhánh mới',       'DHV803','GIAM10','SAI_CHI_NHANH'),
-    (4,'Đơn chỉ mua sản phẩm dùng coupon','DHV804','TANGNUOC','OK'),
-    (5,'Đơn không có vé thử mã dành cho phim','DHV805','GIAM10','CAN_VE_PHIM'),
-    (6,'Chưa đạt 300.000 đồng',           'DHV801','DON300K','CHUA_DAT_TOI_THIEU'),
-    (7,'Mã hết hiệu lực',                'DHV801','MAHETHAN','NGOAI_HIEU_LUC'),
-    (8,'Đã hết lượt',                    'DHV801','HETLUOT','HET_LUOT'),
-    (9,'Quà vượt tồn kho',               'DHV804','QUAHET','QUA_KHONG_KHA_DUNG'),
-    (10,'Nhập mã không tồn tại',         'DHV801','KHONG_CO','KHONG_CO_MA'),
-    (11,'Mã chưa chọn chi nhánh',        'DHV801','CHUACAUHINH','CHUA_CAU_HINH_CHI_NHANH')
+    (1,'Đúng phim, đúng chi nhánh','DH011','VE2D20','OK',TIMESTAMPTZ '2026-12-05 18:32+07'),
+    (2,'Coupon tại CN001','DH011','TANGNUOC','OK','2026-12-05 18:32+07'),
+    (3,'Mã dùng ở chi nhánh khác','DH012','VE2D20','SAI_CHI_NHANH','2026-12-05 18:32+07'),
+    (4,'Chưa đạt 150.000 đồng','DH012','GIAM20000','CHUA_DAT_TOI_THIEU','2026-12-05 18:32+07'),
+    (5,'Mã không tồn tại','DH011','KHONG_CO','KHONG_CO_MA','2026-12-05 18:32+07'),
+    (6,'Đơn đã hết hạn','DH011','VE2D20','NGOAI_HAN_DON','2026-12-05 18:35+07'),
+    (7,'Đơn đã xác nhận','DH001','VE2D20','DON_KHONG_CHO_THANH_TOAN','2026-11-29 17:52+07')
 )
 SELECT m.stt, m.kich_ban, m.ma_don, m.ma_nhap, k.ma_phim, k.ma_chi_nhanh,
        k.hop_le, k.ma_ly_do, m.mong_doi, k.ma_ly_do = m.mong_doi AS dat,
        k.tam_tinh, k.tien_giam_de_xuat, k.ma_qua_tang, k.so_luong_qua_tang
 FROM mau m
 CROSS JOIN LATERAL cinema.kiem_tra_khuyen_mai(
-   m.ma_don, m.ma_nhap, TIMESTAMPTZ '2026-11-09 16:02+07'
+   m.ma_don, m.ma_nhap, m.luc
 ) k
 ORDER BY m.stt;
 
@@ -35,11 +31,11 @@ ORDER BY m.stt;
 SELECT s.ma_suat, g.so_ghe, bg.loai_ghe, bg.nhom_ngay, s.dinh_dang, g.don_gia_ve
 FROM cinema.dat_ghe g JOIN cinema.suat_chieu s USING (ma_suat)
 JOIN cinema.bang_gia bg ON bg.ma_gia = g.ma_gia
-WHERE g.ma_don = 'DH005' ORDER BY g.so_thu_tu;
+WHERE g.ma_don IN ('DH006', 'DH009') ORDER BY g.ma_don, g.so_thu_tu;
 
 SELECT d.ma_don, d.trang_thai AS trang_thai_don, t.trang_thai AS trang_thai_thu, t.so_tien, t.so_tien_hoan
 FROM cinema.don_hang d JOIN cinema.thanh_toan t USING (ma_don)
-WHERE d.ma_don = 'DH006';
+WHERE d.ma_don = 'DH008';
 
 SELECT tc.table_name, count(*) AS so_check
 FROM information_schema.table_constraints tc
@@ -97,7 +93,7 @@ DO $demo_soat_ve$
 DECLARE
     ten_rang_buoc text;
 BEGIN
-    UPDATE cinema.ve SET trang_thai = 'DA_SU_DUNG', thoi_diem_soat = NULL WHERE ma_ve = 'VE002';
+    UPDATE cinema.ve SET trang_thai = 'DA_SU_DUNG', thoi_diem_soat = NULL WHERE ma_ve = 'VE004';
     RAISE EXCEPTION 'Ca thử vé đã sử dụng thiếu thời điểm soát chưa bị từ chối';
 EXCEPTION WHEN check_violation THEN
     GET STACKED DIAGNOSTICS ten_rang_buoc = CONSTRAINT_NAME;

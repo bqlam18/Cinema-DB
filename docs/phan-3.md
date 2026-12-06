@@ -105,8 +105,8 @@ sequenceDiagram
   end
 ```
 
-- Sửa giờ `SC001` từ 18:00 thành 18:05 ngày 02/11/2026. API hiển thị `P2001` từ trigger PostgreSQL. Giờ vẫn là 18:00. [Lỗi trigger trên web](anh/p3_live_trigger.png)
-- Thêm suất 2D của `PH001`, tại `CN001` phòng `PC001`, bắt đầu 22:14 ngày 09/11/2026. PostgreSQL trả `23P01` từ ràng buộc loại trừ. Suất trước kết thúc lúc 22:00 và phòng cần 15 phút vệ sinh. Bài kiểm thử API đã xác nhận cận 22:15 được lưu.
+- Sửa giờ `SC001` từ 18:00 thành 18:05 ngày 29/11/2026. API hiển thị `P2001` từ trigger PostgreSQL và giữ giờ 18:00. [Ảnh ca trigger ở bản trước](anh/p3_live_trigger.png)
+- Thêm suất 2D của `PH001` tại `CN001` phòng `PC001`, bắt đầu 23:37 ngày 29/11/2026. PostgreSQL trả `23P01` vì `SC002` kết thúc lúc 23:23 và phòng cần 15 phút vệ sinh. Cận 23:38 được chấp nhận.
 
 ```sql
 SELECT ma_suat, thoi_diem_bat_dau AT TIME ZONE 'Asia/Ho_Chi_Minh' AS gio_viet_nam
@@ -130,7 +130,7 @@ sequenceDiagram
   FE-->>NV: Hiển thị kết quả theo chi nhánh
 ```
 
-Chọn 01–30/11/2026, tất cả rạp. Tổng 239.000 ₫ từ 2 giao dịch, CN001 thu 189.000 ₫, CN002 thu 50.000 ₫, CN003 thu 0 ₫. Bình quân 79.666,67 ₫. CN001 là rạp duy nhất vượt bình quân. Chọn CN003 để xem trạng thái không có thu. Đổi từ ngày thành 01/12/2026 và giữ ngày cuối 30/11/2026 để xem lỗi khoảng ngày. [Thống kê qua API](anh/p3_live_thong_ke.png)
+Chọn 01–30/11/2026, tất cả rạp. Tổng 604.000 ₫ từ 4 giao dịch, CN001 thu 364.000 ₫, CN002 thu 240.000 ₫, CN003 thu 0 ₫. Bình quân 201.333,33 ₫, CN001 và CN002 đều vượt bình quân. Chọn CN003 để xem trạng thái không có thu. Đổi từ ngày thành 01/12/2026 và giữ ngày cuối 30/11/2026 để xem lỗi khoảng ngày. [Ảnh thống kê ở bản trước](anh/p3_live_thong_ke.png)
 
 Lệnh đối chiếu dùng cùng tham số với màn hình web. Khoản thu gồm các giao dịch thành công chưa hoàn.
 
@@ -159,7 +159,7 @@ Trong chế độ API, lỗi có dạng `{error:{code,message,fields?}}`. `field
 
 ### Đối chiếu vé phát hành
 
-Ca Chrome chọn suất `SW2612040011` lúc 20:15 ngày 04/12/2026 của `PH001` tại `CN001`, mua ghế A1 và một bắp rang nhỏ. Mã `WEBGIAM10` giảm 12.000 ₫ trên tạm tính 120.000 ₫. PostgreSQL ghi khoản thu demo 108.000 ₫ cho đơn `DH713D8D5170BF274D`. Tải lại trang kết quả vẫn thấy vé QR. Dùng mã đơn hiển thị trên màn hình để lọc các bảng nghiệp vụ trong pgAdmin. [Vé QR từ PostgreSQL](anh/p3_live_ve.png)
+Chọn một suất còn bán của `PH001` tại `CN001`, đặt một ghế thường và một bắp rang bơ nhỏ. Áp mã `WEBGIAM10`, xác nhận và tải lại trang kết quả để xem vé QR. Dùng mã đơn hiển thị trên màn hình để lọc các bảng nghiệp vụ trong pgAdmin. [Ảnh vé QR ở bản trước](anh/p3_live_ve.png)
 
 ```sql
 SELECT d.ma_don, d.trang_thai AS trang_thai_don, tt.so_tien,
@@ -176,7 +176,7 @@ Kết quả gồm đơn `DA_XAC_NHAN`, thanh toán `THANH_CONG`, ghế `DA_CHOT`
 
 ## Kết quả chạy SQL và kiểm thử
 
-Trên PostgreSQL 18.6, demo 1.1 xác nhận 35 bảng nghiệp vụ và các ca khuyến mãi. Các file demo 2.1–2.4 chạy thủ tục, hàm và trigger, sau đó rollback dữ liệu thử. Bộ truy vấn 1.3 chạy được cho cả bốn thành viên. Tại mốc 12:00 ngày 16/11/2026, truy vấn của Kỳ trả 6 khuyến mãi có hiệu lực theo thời gian và trạng thái. Với bộ mẫu mở rộng, hai truy vấn gom nhóm của Hậu cho 7 vé trong tháng 12/2026 với tiền vé 730.000 ₫ và thực thu theo chi nhánh cộng lại là 885.000 ₫. [Danh mục truy vấn và demo](../database/README.md)
+Trên PostgreSQL 18.6, demo 1.1 xác nhận 35 bảng nghiệp vụ và các ca khuyến mãi. Các file demo 2.1–2.4 chạy thủ tục, hàm và trigger, sau đó rollback dữ liệu thử. Bộ truy vấn 1.3 chạy được cho cả bốn thành viên. Hai truy vấn gom nhóm của Hậu cho 5 vé trong tháng 11/2026 với tiền vé 440.000 ₫ và thực thu theo chi nhánh cộng lại là 604.000 ₫. [Danh mục truy vấn và demo](../database/README.md)
 
 Phép đo chỉ mục thực hiện trong database `cinema_v8_benchmark`. Sau khi cài bảng và dữ liệu mẫu 1.1, nạp dữ liệu đo 1.2, chạy EXPLAIN, cài chỉ mục rồi chạy lại EXPLAIN trên cùng dữ liệu. Các giá trị dưới đây là số block dùng chung ghi trong `EXPLAIN (ANALYZE, BUFFERS)` ở một lượt đo. [Thứ tự chạy các file đo](../database/README.md#phần-1)
 
@@ -204,4 +204,4 @@ Khôi phục dữ liệu và mở các đơn khi mốc demo còn trước 16:05.
 
 Ảnh được chụp từ ứng dụng chạy với mock. [Trang chủ](anh/p3_01_trang_chu.png) · [Voucher hợp lệ](anh/p3_05_ma_hop_le.png) · [Mã sai chi nhánh](anh/p3_06_ma_sai_chi_nhanh.png)
 
-Schema dùng tên theo tab `EERD_V8` trong tệp Draw.io Hậu gửi và nạp dữ liệu mẫu mở rộng của Trang. [Các script Phần 2](../database/README.md#phần-2) tích hợp thủ tục Hậu v2, trigger của Kỳ và hàm của Trang. Cách trình bày phần 3 dựa trên mẫu báo cáo BTL2 cập nhật 10/11/2026.
+Schema dùng tên theo tab `EERD_V8` trong tệp Draw.io Hậu gửi và nạp bộ mẫu Trang đã chuẩn hóa. [Các script Phần 2](../database/README.md#phần-2) tích hợp thủ tục Hậu v2, trigger của Kỳ và hàm của Trang. Cách trình bày phần 3 dựa trên mẫu báo cáo BTL2 cập nhật 10/11/2026.

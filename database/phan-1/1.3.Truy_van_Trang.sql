@@ -18,8 +18,8 @@ WHERE   cn.tinh_thanh = 'TP. Hồ Chí Minh'
   AND   cn.trang_thai = 'HOAT_DONG'
   AND   p.trang_thai  = 'DANG_CHIEU'
   AND   sc.dinh_dang  = '2D'
-  AND   sc.thoi_diem_bat_dau >= TIMESTAMPTZ '2026-11-02 00:00:00+07'
-  AND   sc.thoi_diem_bat_dau <  TIMESTAMPTZ '2026-11-03 00:00:00+07'
+  AND   sc.thoi_diem_bat_dau >= TIMESTAMPTZ '2026-11-29 00:00:00+07'
+  AND   sc.thoi_diem_bat_dau <  TIMESTAMPTZ '2026-11-30 00:00:00+07'
 ORDER BY cn.ten_chi_nhanh, pc.ten_phong, sc.thoi_diem_bat_dau;
 
 
@@ -43,8 +43,8 @@ JOIN    cinema.thanh_toan AS tt    ON tt.ma_don         = dh.ma_don
 WHERE   dh.trang_thai = 'DA_XAC_NHAN'
   AND   tt.trang_thai = 'THANH_CONG'
   AND COALESCE(tt.so_tien_hoan, 0) = 0
-  AND   dh.thoi_diem_tao >= TIMESTAMPTZ '2026-11-02 00:00:00+07'
-  AND   dh.thoi_diem_tao <  TIMESTAMPTZ '2026-11-03 00:00:00+07'
+  AND   dh.thoi_diem_tao >= TIMESTAMPTZ '2026-11-29 00:00:00+07'
+  AND   dh.thoi_diem_tao <  TIMESTAMPTZ '2026-11-30 00:00:00+07'
 ORDER BY tt.so_tien DESC, dh.thoi_diem_tao;
 
 -- Câu 3. Khách chi tiêu cao hơn bình quân của những khách đã thanh toán.
